@@ -1,0 +1,14 @@
+{
+  "name": "@aegis/registry-broker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Stateless AWS Lambda (eu-north-1) Ed25519 Entitlement Broker vending 60s S3 pre-signed URLs for @aegis-itsm/* plugins",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.750.0",
+    "@aws-sdk/s3-request-presigner": "^3.750.0"
+  }
+}

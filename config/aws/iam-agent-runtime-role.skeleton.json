@@ -1,0 +1,57 @@
+{
+  "Description": "IAM role trust and permissions skeleton for AWS_AGENT_RUNTIME_ROLE_ARN (eu-north-1).",
+  "RoleName": "aegis-agent-runtime-eu-north-1",
+  "RoleArnTemplate": "arn:aws:iam::<YOUR_12_DIGIT_ACCOUNT_ID>:role/aegis-agent-runtime-eu-north-1",
+  "Region": "eu-north-1",
+  "AssumeRolePolicyDocument": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "AllowAccountDelegatedAssumeRole",
+        "Effect": "Allow",
+        "Principal": {
+          "AWS": "arn:aws:iam::<YOUR_12_DIGIT_ACCOUNT_ID>:root"
+        },
+        "Action": "sts:AssumeRole",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "eu-north-1"
+          }
+        }
+      }
+    ]
+  },
+  "InlinePermissionsPolicy": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "AegisAgentS3List",
+        "Effect": "Allow",
+        "Action": [
+          "s3:ListBucket"
+        ],
+        "Resource": "arn:aws:s3:::aegis-sovereign-seed-eu-north-1",
+        "Condition": {
+          "StringLike": {
+            "s3:prefix": [
+              "aegis/*",
+              "sovereign-system-packs/*"
+            ]
+          }
+        }
+      },
+      {
+        "Sid": "AegisAgentS3ReadWrite",
+        "Effect": "Allow",
+        "Action": [
+          "s3:GetObject",
+          "s3:PutObject"
+        ],
+        "Resource": [
+          "arn:aws:s3:::aegis-sovereign-seed-eu-north-1/aegis/*",
+          "arn:aws:s3:::aegis-sovereign-seed-eu-north-1/sovereign-system-packs/*"
+        ]
+      }
+    ]
+  }
+}

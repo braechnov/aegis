@@ -1,0 +1,72 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Aegis ServiceNow-Rival (@aegis-itsm/*) Stateless Plugin Registry Entitlement Broker (eu-north-1).
+  Verifies offline Ed25519 customer licences and vends 60-second S3 pre-signed download URLs.
+
+Parameters:
+  S3BucketName:
+    Type: String
+    Default: aegis-sovereign-seed-eu-north-1
+  S3KeyPrefix:
+    Type: String
+    Default: aegis/
+  PublisherPublicKeyBase64:
+    Type: String
+    Description: SPKI Base64 publisher public key copied from Aegis Founder Console (Channel 17)
+  PublisherAlgorithm:
+    Type: String
+    Default: Ed25519
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures:
+      - arm64
+    Timeout: 10
+    MemorySize: 256
+
+Resources:
+  RegistryBrokerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: aegis-itsm-registry-broker-eu-north-1
+      Handler: index.handler
+      CodeUri: .
+      Environment:
+        Variables:
+          S3_BUCKET_NAME: !Ref S3BucketName
+          S3_KEY_PREFIX: !Ref S3KeyPrefix
+          AEGIS_PUBLISHER_PUBLIC_KEY_B64: !Ref PublisherPublicKeyBase64
+          AEGIS_PUBLISHER_ALGORITHM: !Ref PublisherAlgorithm
+          PRESIGN_TTL_SEC: "60"
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Sid: ReadOnlyPluginRegistryObjects
+              Effect: Allow
+              Action:
+                - s3:GetObject
+              Resource:
+                - !Sub "arn:aws:s3:::${S3BucketName}/${S3KeyPrefix}registry/*"
+      Events:
+        GetIndex:
+          Type: HttpApi
+          Properties:
+            Path: /v1/registry/index.json
+            Method: GET
+        DownloadPlugin:
+          Type: HttpApi
+          Properties:
+            Path: /v1/registry/download
+            Method: POST
+        StripeWebhook:
+          Type: HttpApi
+          Properties:
+            Path: /v1/webhooks/stripe
+            Method: POST
+
+Outputs:
+  RegistryBrokerApiUrl:
+    Description: Base HTTPS URL for the eu-north-1 @aegis-itsm/* Plugin Registry Broker
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com"

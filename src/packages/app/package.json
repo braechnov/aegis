@@ -1,0 +1,12 @@
+{
+  "name": "@aegis/app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aegis Android application entrypoint (MainActivity)",
+  "sourceDir": "src",
+  "testDir": "test",
+  "dependencies": {
+    "@aegis/workbench-ui": "workspace:*",
+    "@aegis/copilot": "workspace:*"
+  }
+}

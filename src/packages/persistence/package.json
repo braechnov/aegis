@@ -1,0 +1,8 @@
+{
+  "name": "@aegis/persistence",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aegis AWS SigV4 S3 bucket persistence client and composite local + S3 write-through adapter",
+  "sourceDir": "src",
+  "dependencies": {}
+}

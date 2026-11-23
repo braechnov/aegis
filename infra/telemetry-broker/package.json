@@ -1,0 +1,15 @@
+{
+  "name": "@aegis/telemetry-broker",
+  "version": "1.0.0",
+  "description": "Zero-dependency RFC 6455 WebSocket & legacy-TV XHR telemetry/remote-control broker for Aegis Architecture Suite",
+  "type": "module",
+  "main": "server.mjs",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test broker.test.mjs"
+  },
+  "dependencies": {}
+}

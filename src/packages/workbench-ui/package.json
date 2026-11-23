@@ -1,0 +1,15 @@
+{
+  "name": "@aegis/workbench-ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aegis Architecture & SDLC Documentation Suite Compose UI, Ontology Graph, System Packager & Remote-Seed Booter",
+  "sourceDir": "src",
+  "dependencies": {
+    "@aegis/kernel": "workspace:*",
+    "@aegis/metacompiler": "workspace:*",
+    "@aegis/boot": "workspace:*",
+    "@aegis/governance": "workspace:*",
+    "@aegis/persistence": "workspace:*",
+    "@aegis/studio-ui": "workspace:*"
+  }
+}

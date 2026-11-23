@@ -1,0 +1,12 @@
+{
+  "name": "@aegis/boot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aegis declarative system.aegis.json packager, Ed25519/ECDSA-P256 seed crypto, and HTTP/HTTPS remote-seed cold booter",
+  "sourceDir": "src",
+  "testDir": "test",
+  "dependencies": {
+    "@aegis/kernel": "workspace:*",
+    "@aegis/persistence": "workspace:*"
+  }
+}

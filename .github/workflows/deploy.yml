@@ -1,0 +1,50 @@
+name: Deploy Aegis TV Wallboard to gh-pages
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "docs/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "aegis-gh-pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Stage and verify static TV wallboard bundle
+        run: |
+          test -f docs/index.html
+          rm -rf _site
+          mkdir -p _site
+          cp docs/index.html _site/index.html
+          if [ -f docs/snapshot.json ]; then
+            cp docs/snapshot.json _site/snapshot.json
+          fi
+          if [ -f docs/tv-wallboard.html ]; then
+            cp docs/tv-wallboard.html _site/tv-wallboard.html
+          fi
+          touch _site/.nojekyll
+          ls -la _site
+
+      - name: Deploy to gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./_site
+          force_orphan: true
+          enable_jekyll: false
+          commit_message: "deploy: publish Aegis TV wallboard (${{ github.sha }})"

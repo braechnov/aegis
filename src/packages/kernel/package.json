@@ -1,0 +1,11 @@
+{
+  "name": "@aegis/kernel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aegis 3-axis M3->M0 genesis kernel, Piumarta _vt kernel, Freddie 4-state ternary algebra, and /obj/aegis VFS bridge",
+  "sourceDir": "src",
+  "testDir": "test",
+  "dependencies": {
+    "@aegis/persistence": "workspace:*"
+  }
+}

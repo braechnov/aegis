@@ -1,0 +1,52 @@
+{
+  "projectName": "aegis",
+  "epoch0Hash": "authoritative-epoch0",
+  "epoch0ObjectCount": 21,
+  "vts46To48Pass": 43,
+  "vts46To48Total": 43,
+  "vts01To45Pass": 41,
+  "vts01To45Total": 41,
+  "sovereignMountPath": "/obj/aegis",
+  "mountedVTablesCount": 52,
+  "piumartaEpoch": 2,
+  "activeChannel": 1,
+  "activeSdlcPhase": "P2 · Implement (Gate 3)",
+  "s3Mode": "GITHUB_PAGES_STATIC",
+  "s3BucketDisplay": "aegis-sovereign-seed-eu-north-1",
+  "s3Region": "eu-north-1",
+  "copilotRole": "Architect",
+  "copilotModel": "Gemini 2.5 Flash",
+  "copilotThreads": 3,
+  "timestampIso": "GITHUB PAGES",
+  "kanban": {
+    "backlog": 1,
+    "inProgress": 2,
+    "review": 2,
+    "done": 1
+  },
+  "monorepoPackages": [
+    "@aegis/app",
+    "@aegis/kernel",
+    "@aegis/metacompiler",
+    "@aegis/boot",
+    "@aegis/persistence",
+    "@aegis/governance",
+    "@aegis/workflows",
+    "@aegis/copilot",
+    "@aegis/runtime",
+    "@aegis/workbench-ui",
+    "@aegis/studio-ui",
+    "@aegis/workshop-ui"
+  ],
+  "channels": [
+    { "channel": 1, "routeId": "overview", "title": "Command Overview", "category": "1 · Overview & AI", "summary": "Executive health across M3->M0 x L1->L3 x T1->T3, 84 sealed VTS assertions, and hybrid eu-north-1 cloud/edge blueprint." },
+    { "channel": 2, "routeId": "copilot", "title": "AI Copilot", "category": "1 · Overview & AI", "summary": "Firebase AI Logic Gemini Copilot with 8 live kernel/SDLC tools and 4h TTL context cache." },
+    { "channel": 3, "routeId": "workflow-studio", "title": "Workflow Studio", "category": "2 · Build & Delivery", "summary": "Unified workflow hub: Mastra DAGs, P0..P5 SDLC feature instances, and BPMN + Maude formal verification." },
+    { "channel": 4, "routeId": "delivery-specs", "title": "Delivery & Specs", "category": "2 · Build & Delivery", "summary": "WIP-limited Kanban board, 36 Low-Level Designs & 39 ADRs, and interactive ISO/IEC/IEEE Spec Gap Matrix." },
+    { "channel": 5, "routeId": "kernel-control", "title": "Kernel & Clean-Room", "category": "3 · Kernel & Infra", "summary": "Agentic Control Plane for Piumarta meta-circular vtables paired with Clean-Room & Freddie 4-state ternary slots." },
+    { "channel": 6, "routeId": "os-runtime", "title": "OS & Runtime Host", "category": "3 · Kernel & Infra", "summary": "Turnkey LFS 12.4 Sovereign OS Appliance (<=80MB UKI, Ed25519 boot) and Thin-Host Wayland multi-VM multiplexer." },
+    { "channel": 7, "routeId": "storage-mesh", "title": "Storage & Mesh", "category": "3 · Kernel & Infra", "summary": "Write-through eu-north-1 S3 + IPFS CAS vault and zero-IP Tor Onion v3 Kademlia peer gossip mesh." },
+    { "channel": 8, "routeId": "quality-security", "title": "Quality & Security", "category": "4 · Quality & Plugins", "summary": "Quality Gate & AST Mutation Simulator (>=85% kill threshold) plus zero-egress Token Leak & 4h Cache Audit." },
+    { "channel": 9, "routeId": "ecosystem", "title": "Plugins & Licensing", "category": "4 · Quality & Plugins", "summary": "@aegis-itsm/* Plugin Marketplace with live Piumarta VTable hot-swap / rollback and BYOC Ed25519 licence minting." }
+  ]
+}

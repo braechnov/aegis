@@ -1,0 +1,92 @@
+{
+  "schemaVersion": "aegis.monorepo/v1",
+  "project": "aegis",
+  "sourceRoot": "src",
+  "packageScope": "@aegis",
+  "packages": [
+    {
+      "name": "@aegis/app",
+      "path": "src/packages/app",
+      "layer": "entry",
+      "description": "Aegis Android application entrypoint (MainActivity) bootstrapping App Check and the Aegis Workbench.",
+      "dependencies": ["@aegis/workbench-ui", "@aegis/copilot"]
+    },
+    {
+      "name": "@aegis/kernel",
+      "path": "src/packages/kernel",
+      "layer": "M3-M0",
+      "description": "3-axis M3->M0 genesis kernel (21 Epoch 0 objects), Piumarta _vt kernel, Freddie 4-state ternary slots, and /obj/aegis VFS bridge.",
+      "dependencies": ["@aegis/persistence"]
+    },
+    {
+      "name": "@aegis/metacompiler",
+      "path": "src/packages/metacompiler",
+      "layer": "M3-M2",
+      "description": "Dual-mode Packrat/Pika PEG parser with left recursion, homoiconic s_toAST, and Bayfront META II -> ES6 self-hosting compiler.",
+      "dependencies": ["@aegis/kernel"]
+    },
+    {
+      "name": "@aegis/boot",
+      "path": "src/packages/boot",
+      "layer": "L1-L3",
+      "description": "Declarative system.aegis.json manifest, Ed25519/ECDSA-P256 seed attestation, HTTP/HTTPS remote-seed cold booter, and 7-artifact OS packager.",
+      "dependencies": ["@aegis/kernel", "@aegis/persistence"]
+    },
+    {
+      "name": "@aegis/persistence",
+      "path": "src/packages/persistence",
+      "layer": "L1",
+      "description": "AWS SigV4 S3 bucket persistence client and composite local + S3 write-through adapter.",
+      "dependencies": []
+    },
+    {
+      "name": "@aegis/governance",
+      "path": "src/packages/governance",
+      "layer": "T1-T3",
+      "description": "137-document SDLC corpus, 72 normative standards, 29 ADRs, 36 LLDs, 9-phase ISO DevOps state machine, and ripple audit log.",
+      "dependencies": ["@aegis/kernel", "@aegis/persistence"]
+    },
+    {
+      "name": "@aegis/workflows",
+      "path": "src/packages/workflows",
+      "layer": "L3",
+      "description": "Embedded Mastra workflow runtime, ArchiMate C4 model sync, and @aegis/* workspace package verifier.",
+      "dependencies": ["@aegis/kernel", "@aegis/governance", "@aegis/persistence"]
+    },
+    {
+      "name": "@aegis/copilot",
+      "path": "src/packages/copilot",
+      "layer": "L3",
+      "description": "Firebase AI Logic Gemini Copilot service with 11 live kernel/SDLC/Aegis tools and App Check initialization.",
+      "dependencies": ["@aegis/kernel", "@aegis/governance", "@aegis/workflows"]
+    },
+    {
+      "name": "@aegis/runtime",
+      "path": "src/packages/runtime",
+      "layer": "M3",
+      "description": "Aegis COLA meta-circular object model, inline method caches, and script interpreter.",
+      "dependencies": []
+    },
+    {
+      "name": "@aegis/workbench-ui",
+      "path": "src/packages/workbench-ui",
+      "layer": "ui",
+      "description": "Primary Aegis Architecture & SDLC Workbench Compose UI, Ontology Graph, System Packager & Remote-Seed Booter panels.",
+      "dependencies": ["@aegis/kernel", "@aegis/metacompiler", "@aegis/boot", "@aegis/governance", "@aegis/persistence", "@aegis/studio-ui"]
+    },
+    {
+      "name": "@aegis/studio-ui",
+      "path": "src/packages/studio-ui",
+      "layer": "ui",
+      "description": "Aegis Studio Sovereign OS Control Plane UI (18 views + 10-ft TV spatial navigation, Copilot console, Mastra workflows, S3 storage).",
+      "dependencies": ["@aegis/kernel", "@aegis/governance", "@aegis/workflows", "@aegis/copilot", "@aegis/persistence", "@aegis/workshop-ui"]
+    },
+    {
+      "name": "@aegis/workshop-ui",
+      "path": "src/packages/workshop-ui",
+      "layer": "ui",
+      "description": "Aegis Meta-Circular COLA Workshop Compose UI, shared dark console theme tokens, and interactive object graph inspector.",
+      "dependencies": ["@aegis/runtime", "@aegis/metacompiler", "@aegis/copilot"]
+    }
+  ]
+}

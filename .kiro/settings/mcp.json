@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "aws": {
+      "command": "uvx",
+      "args": [
+        "mcp-proxy-for-aws",
+        "https://aws-mcp.eu-north-1.api.aws/mcp",
+        "--region",
+        "eu-north-1"
+      ],
+      "env": {
+        "AWS_REGION": "eu-north-1",
+        "AWS_DEFAULT_REGION": "eu-north-1"
+      }
+    }
+  }
+}

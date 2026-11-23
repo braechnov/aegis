@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>aegis · 10-ft TV Wallboard (Panasonic Browser Edition)</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    background-color: #090d12;
+    color: #f1f5f9;
+    font-family: "DejaVu Sans", Arial, Helvetica, sans-serif;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .tv-safe {
+    box-sizing: border-box;
+    padding: 20px 28px 80px 28px;
+    width: 100%;
+  }
+  .mono { font-family: "DejaVu Sans Mono", "Courier New", Courier, monospace; }
+  .header {
+    background-color: #0e141d;
+    border: 2px solid #233044;
+    padding: 14px 18px;
+    margin-bottom: 14px;
+  }
+  .header-row { width: 100%; border-collapse: collapse; }
+  .brand { font-size: 24px; font-weight: bold; color: #38bdf8; letter-spacing: 1px; }
+  .subtitle { font-size: 13px; color: #94a3b8; margin-top: 4px; }
+  .badge {
+    display: inline-block;
+    padding: 5px 10px;
+    border: 2px solid #34d399;
+    color: #34d399;
+    background-color: #06281e;
+    font-size: 12px;
+    font-weight: bold;
+    margin: 3px 0 3px 6px;
+  }
+  .badge-cyan { border-color: #38bdf8; color: #38bdf8; background-color: #082032; cursor: pointer; }
+  .badge-amber { border-color: #fbbf24; color: #fbbf24; background-color: #2c1d05; }
+  .channel-bar {
+    background-color: #0e141d;
+    border: 2px solid #233044;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+  }
+  .channel-strip { display: inline; }
+  .nav-btn {
+    display: inline-block;
+    padding: 8px 12px;
+    margin: 2px 6px 2px 0;
+    border: 2px solid #38bdf8;
+    background-color: #082032;
+    color: #38bdf8;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .ch-btn {
+    display: inline-block;
+    padding: 8px 12px;
+    margin: 2px 6px 2px 0;
+    border: 2px solid #263449;
+    background-color: #131b27;
+    color: #cbd5e1;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .ch-btn-active { border-color: #38bdf8; background-color: #0e3a59; color: #ffffff; }
+  .main-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 12px 0;
+    margin-left: -12px;
+    margin-right: -12px;
+  }
+  .panel {
+    background-color: #111824;
+    border: 2px solid #233044;
+    padding: 16px 18px;
+    vertical-align: top;
+  }
+  .panel-title {
+    font-size: 14px;
+    font-weight: bold;
+    color: #38bdf8;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 1px solid #233044;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+  }
+  .hero-ch { font-size: 28px; font-weight: bold; color: #ffffff; margin-bottom: 6px; }
+  .hero-cat { font-size: 14px; color: #38bdf8; margin-bottom: 12px; }
+  .hero-desc { font-size: 17px; line-height: 1.45; color: #e2e8f0; margin-bottom: 16px; }
+  .kv-table { width: 100%; border-collapse: collapse; }
+  .kv-table td { padding: 6px 4px; border-bottom: 1px solid #1e293b; font-size: 14px; }
+  .kv-key { color: #94a3b8; }
+  .kv-val { color: #f8fafc; text-align: right; font-weight: bold; }
+  .ok { color: #34d399; }
+  .warn { color: #fbbf24; }
+  .accent { color: #38bdf8; }
+  .pkg-chip {
+    display: inline-block;
+    padding: 4px 8px;
+    margin: 3px 5px 3px 0;
+    border: 1px solid #2c3e58;
+    background-color: #0b111a;
+    color: #7dd3fc;
+    font-size: 12px;
+  }
+  .footer {
+    position: fixed;
+    left: 28px;
+    right: 28px;
+    bottom: 14px;
+    background-color: #0e141d;
+    border: 2px solid #233044;
+    padding: 9px 14px;
+    font-size: 13px;
+    color: #94a3b8;
+  }
+</style>
+</head>
+<body>
+<div class="tv-safe">
+  <div class="header">
+    <table class="header-row">
+      <tr>
+        <td>
+          <div class="brand mono">AEGIS · 10-FT TV WALLBOARD</div>
+          <div class="subtitle mono">M3&rarr;M0 &times; L1&rarr;L3 &times; T1&rarr;T3 &middot; 12 @aegis/* Monorepo Packages &middot; Panasonic TV Browser Edition</div>
+        </td>
+        <td style="text-align:right; vertical-align:middle;">
+          <span class="badge mono">STATIC S3 SNAPSHOT</span>
+          <span class="badge badge-cyan mono" id="badge-cycle" onclick="window.__aegisToggleAutoCycle()">AUTO-CYCLE: OFF</span>
+          <span class="badge badge-amber mono" id="badge-clock">STATIC</span>
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="channel-bar mono">
+    <span class="nav-btn" onclick="window.__aegisStepChannel(-1)">&lt; PREV</span>
+    <span class="nav-btn" onclick="window.__aegisStepChannel(1)">NEXT &gt;</span>
+    <span class="channel-strip" id="channel-strip"></span>
+  </div>
+
+  <table class="main-table">
+    <tr>
+      <td class="panel" style="width:55%;">
+        <div class="panel-title mono">Active Channel Spotlight</div>
+        <div class="hero-ch" id="spot-title">CH 01 &middot; Self-Hosted Copilot</div>
+        <div class="hero-cat mono" id="spot-cat">AI &amp; WORKFLOWS &middot; route://copilot</div>
+        <div class="hero-desc" id="spot-desc">Firebase AI Logic Gemini Copilot with 8 live kernel/SDLC tools and 4h TTL cache.</div>
+
+        <div class="panel-title mono" style="margin-top:14px;">Kanban &amp; Delivery Board</div>
+        <table class="kv-table mono">
+          <tr><td class="kv-key">Backlog</td><td class="kv-val" id="kb-backlog">1</td></tr>
+          <tr><td class="kv-key">In Progress (WIP &le; 3)</td><td class="kv-val accent" id="kb-progress">2</td></tr>
+          <tr><td class="kv-key">Gate Review (WIP &le; 2)</td><td class="kv-val warn" id="kb-review">2</td></tr>
+          <tr><td class="kv-key">Done / Verified</td><td class="kv-val ok" id="kb-done">1</td></tr>
+        </table>
+      </td>
+
+      <td class="panel" style="width:45%;">
+        <div class="panel-title mono">Aegis Kernel &amp; Sovereign OS Telemetry</div>
+        <table class="kv-table mono">
+          <tr><td class="kv-key">Epoch 0 FNV1a-64</td><td class="kv-val accent" id="tel-hash">authoritative-epoch0 (21 objs)</td></tr>
+          <tr><td class="kv-key">VTS-46..48 Sealed</td><td class="kv-val ok" id="tel-vts46">43/43 PASS</td></tr>
+          <tr><td class="kv-key">VTS-01..45 Sealed</td><td class="kv-val ok" id="tel-vts01">41/41 PASS</td></tr>
+          <tr><td class="kv-key">Sovereign VFS Mount</td><td class="kv-val ok" id="tel-vfs">/obj/aegis (52 vts)</td></tr>
+          <tr><td class="kv-key">Active SDLC Phase</td><td class="kv-val warn" id="tel-sdlc">P2 · Implement (Gate 3)</td></tr>
+          <tr><td class="kv-key">S3 Persistence</td><td class="kv-val accent" id="tel-s3">aegis-sovereign-seed-eu-north-1 [eu-north-1]</td></tr>
+          <tr><td class="kv-key">Gemini Copilot</td><td class="kv-val" id="tel-copilot">Architect &middot; Gemini 2.5 Flash (8 tools)</td></tr>
+        </table>
+
+        <div class="panel-title mono" style="margin-top:14px;">12 Scoped @aegis/* Monorepo Packages</div>
+        <div id="pkg-list" class="mono"></div>
+      </td>
+    </tr>
+  </table>
+</div>
+
+<div class="footer mono">
+  <span style="color:#38bdf8;font-weight:bold;">REMOTE / KEYBOARD:</span>
+  [Left / Right / CH+-] Switch Channel &nbsp;&bull;&nbsp;
+  [OK / Enter] Toggle Auto-Cycle (10s) &nbsp;&bull;&nbsp;
+  [1-9] Direct Channel &nbsp;&bull;&nbsp;
+  <span id="footer-status" style="color:#34d399;">Standalone Panasonic TV Wallboard Ready (19 Channels)</span>
+</div>
+
+<script type="text/javascript">
+(function () {
+  var snapshot = {
+    activeChannel: 1,
+    epoch0Hash: "authoritative-epoch0",
+    epoch0ObjectCount: 21,
+    vts46To48Pass: 43,
+    vts46To48Total: 43,
+    vts01To45Pass: 41,
+    vts01To45Total: 41,
+    sovereignMountPath: "/obj/aegis",
+    mountedVTablesCount: 52,
+    activeSdlcPhase: "P2 · Implement (Gate 3)",
+    s3BucketDisplay: "aegis-sovereign-seed-eu-north-1",
+    s3Region: "eu-north-1",
+    copilotRole: "Architect",
+    copilotModel: "Gemini 2.5 Flash",
+    copilotThreads: 3,
+    kanban: { backlog: 1, inProgress: 2, review: 2, done: 1 },
+    monorepoPackages: [
+      "@aegis/app", "@aegis/kernel", "@aegis/metacompiler", "@aegis/boot",
+      "@aegis/persistence", "@aegis/governance", "@aegis/workflows", "@aegis/copilot",
+      "@aegis/runtime", "@aegis/workbench-ui", "@aegis/studio-ui", "@aegis/workshop-ui"
+    ],
+    channels: [
+      { channel: 1, routeId: "copilot", title: "Self-Hosted Copilot", category: "AI & Workflows", summary: "Firebase AI Logic Gemini Copilot with 8 live kernel/SDLC tools and 4h TTL cache." },
+      { channel: 2, routeId: "mastra", title: "Mastra Workflow Engine", category: "AI & Workflows", summary: "Model-driven TypeScript workflow DAGs synced with the Aegis architecture model." },
+      { channel: 3, routeId: "workflows", title: "SDLC Workflow Instances", category: "AI & Workflows", summary: "Per-feature P0..P5 ISO DevOps lifecycle instances with cryptographic gate proofs." },
+      { channel: 4, routeId: "kanban", title: "Kanban Delivery Board", category: "AI & Workflows", summary: "WIP-limited delivery board linked directly to LLD specs and Definition of Done checks." },
+      { channel: 5, routeId: "os_appliance", title: "LFS 12.4 Sovereign Appliance", category: "Kernel & Studio", summary: "80MB Unified Kernel Image (UKI) with dm-verity Merkle roothash and Ed25519 verification." },
+      { channel: 6, routeId: "thing_studio", title: "LLD-01..36 Studio & Graph", category: "Kernel & Studio", summary: "Interactive ontology graph and authoritative ADR-001..039 / LLD-01..36 specification explorer." },
+      { channel: 7, routeId: "control_plane", title: "Agentic Control Plane", category: "Kernel & Studio", summary: "Live Piumarta meta-circular vtable inspector and Freddie 4-state ternary slot sandbox." },
+      { channel: 8, routeId: "dual_workflow", title: "BPMN & Maude Formalism", category: "Kernel & Studio", summary: "Dual-layer BPMN 2.0 workflow synthesis with Maude LTL deadlock verification." },
+      { channel: 9, routeId: "thin_host", title: "Thin-Host Wayland Multiplexer", category: "Runtime & Mesh", summary: "Domain-colored multi-VM Wayland compositor with zero clipboard egress." },
+      { channel: 10, routeId: "cleanroom", title: "Clean-Room Build Pipeline", category: "Runtime & Mesh", summary: "Reproducible hermetic build stages with attested provenance receipts." },
+      { channel: 11, routeId: "storage_cas", title: "S3 Bucket & CAS Vault", category: "Runtime & Mesh", summary: "Write-through S3 CAS storage targeting eu-north-1 with local mirror fallback." },
+      { channel: 12, routeId: "tor_mesh", title: "Tor Onion v3 Mesh", category: "Runtime & Mesh", summary: "Zero-IP Kademlia peer gossip over Tor v3 onion circuits." },
+      { channel: 13, routeId: "thing_next_audit", title: "Token Leak & Cache Audit", category: "Audit & Executive", summary: "Zero credential egress across 8 tools with 4h Gemini context cache telemetry." },
+      { channel: 14, routeId: "summary", title: "Executive Summary", category: "Audit & Executive", summary: "C-suite operational readiness across M3..M0 layers and VTS-01..48 sealed suites." },
+      { channel: 15, routeId: "matrix", title: "ADR / LLD Matrix", category: "Audit & Executive", summary: "Cross-reference compliance matrix across 29 ADRs, 36 LLDs, and 72 standards." },
+      { channel: 16, routeId: "simulator", title: "Mutation & Gate Simulator", category: "Audit & Executive", summary: "Gate 3a TDD Red baseline, Gate 3.5 AST mutation testing (>=85%), and Gate 4 Maude proof." },
+      { channel: 17, routeId: "monetization", title: "Sovereign Pricing & Licences", category: "Audit & Executive", summary: "Founder control plane for signed @aegis-itsm plugin repository and customer org licences." },
+      { channel: 18, routeId: "blueprint", title: "Hybrid Architecture Blueprint", category: "Audit & Executive", summary: "End-to-end sovereign Android + AWS eu-north-1 + Panasonic TV wallboard topology." },
+      { channel: 19, routeId: "marketplace", title: "Plugin Marketplace & Hot-Swap", category: "Audit & Executive", summary: "One-click install, semver version history, and live PiumartaKernel vtable hot-swap / rollback." }
+    ]
+  };
+
+  var activeChannel = 1;
+  var autoCycle = false;
+  var cycleTimer = null;
+
+  function byId(id) { return document.getElementById(id); }
+  function pad2(n) { return n < 10 ? "0" + n : "" + n; }
+  function escHtml(s) {
+    var str = (s === null || typeof s === "undefined") ? "" : "" + s;
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function setText(id, text) {
+    var el = byId(id);
+    if (!el) { return; }
+    if (typeof el.textContent !== "undefined") { el.textContent = text; } else { el.innerText = text; }
+  }
+  function findChannel(chNum) {
+    for (var i = 0; i < snapshot.channels.length; i++) {
+      if (snapshot.channels[i].channel === chNum) { return snapshot.channels[i]; }
+    }
+    return snapshot.channels[0];
+  }
+
+  function render() {
+    var ch = findChannel(activeChannel);
+    setText("spot-title", "CH " + pad2(ch.channel) + " · " + ch.title);
+    setText("spot-cat", ch.category.toUpperCase() + " · route://" + ch.routeId);
+    setText("spot-desc", ch.summary);
+    setText("badge-cycle", "AUTO-CYCLE: " + (autoCycle ? "ON (10s)" : "OFF"));
+
+    var pkgHtml = "";
+    for (var p = 0; p < snapshot.monorepoPackages.length; p++) {
+      pkgHtml += '<span class="pkg-chip">' + escHtml(snapshot.monorepoPackages[p]) + '</span>';
+    }
+    byId("pkg-list").innerHTML = pkgHtml;
+
+    var windowStart = activeChannel - 2;
+    if (windowStart < 1) { windowStart = 1; }
+    var windowEnd = windowStart + 5;
+    if (windowEnd > snapshot.channels.length) {
+      windowEnd = snapshot.channels.length;
+      windowStart = Math.max(1, windowEnd - 5);
+    }
+    var stripHtml = "";
+    for (var i = 0; i < snapshot.channels.length; i++) {
+      var item = snapshot.channels[i];
+      if (item.channel >= windowStart && item.channel <= windowEnd) {
+        var cls = item.channel === activeChannel ? "ch-btn ch-btn-active" : "ch-btn";
+        stripHtml += '<span class="' + cls + '" onclick="window.__aegisSelectChannel(' + item.channel + ')">'
+          + pad2(item.channel) + ' ' + escHtml(item.title) + '</span>';
+      }
+    }
+    byId("channel-strip").innerHTML = stripHtml;
+  }
+
+  function selectChannel(chNum) {
+    var total = snapshot.channels.length;
+    if (chNum < 1) { chNum = total; }
+    if (chNum > total) { chNum = 1; }
+    activeChannel = chNum;
+    render();
+  }
+  window.__aegisSelectChannel = selectChannel;
+  window.__aegisStepChannel = function (delta) { selectChannel(activeChannel + delta); };
+
+  function toggleAutoCycle() {
+    autoCycle = !autoCycle;
+    if (cycleTimer) { clearInterval(cycleTimer); cycleTimer = null; }
+    if (autoCycle) {
+      cycleTimer = setInterval(function () { selectChannel(activeChannel + 1); }, 10000);
+    }
+    render();
+  }
+  window.__aegisToggleAutoCycle = toggleAutoCycle;
+
+  function handleKey(ev) {
+    var e = ev || window.event;
+    var code = e.keyCode || e.which;
+    if (code === 37 || code === 219 || code === 33 || code === 428 || code === 403) {
+      selectChannel(activeChannel - 1);
+      if (e.preventDefault) { e.preventDefault(); }
+      return false;
+    } else if (code === 39 || code === 221 || code === 34 || code === 427 || code === 404) {
+      selectChannel(activeChannel + 1);
+      if (e.preventDefault) { e.preventDefault(); }
+      return false;
+    } else if (code === 13 || code === 32 || code === 405) {
+      toggleAutoCycle();
+      if (e.preventDefault) { e.preventDefault(); }
+      return false;
+    } else if (code >= 49 && code <= 57) {
+      selectChannel(code - 48);
+      if (e.preventDefault) { e.preventDefault(); }
+      return false;
+    }
+    return true;
+  }
+
+  if (document.addEventListener) {
+    document.addEventListener("keydown", handleKey, false);
+  } else {
+    document.onkeydown = handleKey;
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

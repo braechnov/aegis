@@ -1,0 +1,41 @@
+name: P11 CI Ripple Audit & Sealed BDD Gate
+
+on:
+  pull_request:
+    branches:
+      - main
+      - master
+    paths:
+      - "src/packages/**"
+      - "docs/**"
+      - "infra/**"
+      - "scripts/ripple-audit-check.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  ripple-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history for diff
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run Ripple Audit Governance Gate
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          BASE_REF="${{ github.event.pull_request.base.sha || 'HEAD~1' }}"
+          node scripts/ripple-audit-check.mjs --base "$BASE_REF" --head HEAD
+
+      - name: Verify Telemetry Broker Unit Tests
+        run: node --test infra/telemetry-broker/broker.test.mjs

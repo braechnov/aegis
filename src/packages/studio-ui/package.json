@@ -1,0 +1,15 @@
+{
+  "name": "@aegis/studio-ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aegis Studio Sovereign OS Control Plane UI (18 views + 10-ft TV spatial navigation, Copilot, Mastra workflows, S3 storage)",
+  "sourceDir": "src",
+  "dependencies": {
+    "@aegis/kernel": "workspace:*",
+    "@aegis/governance": "workspace:*",
+    "@aegis/workflows": "workspace:*",
+    "@aegis/copilot": "workspace:*",
+    "@aegis/persistence": "workspace:*",
+    "@aegis/workshop-ui": "workspace:*"
+  }
+}

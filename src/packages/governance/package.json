@@ -1,0 +1,11 @@
+{
+  "name": "@aegis/governance",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aegis 137-doc SDLC corpus, 72 standards, 29 ADRs, 36 LLDs, 9-phase ISO DevOps state machine, and ripple audit log",
+  "sourceDir": "src",
+  "dependencies": {
+    "@aegis/kernel": "workspace:*",
+    "@aegis/persistence": "workspace:*"
+  }
+}

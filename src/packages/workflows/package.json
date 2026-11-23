@@ -1,0 +1,12 @@
+{
+  "name": "@aegis/workflows",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aegis embedded Mastra workflow runtime, ArchiMate C4 model sync, and @aegis/* workspace package registry",
+  "sourceDir": "src",
+  "dependencies": {
+    "@aegis/kernel": "workspace:*",
+    "@aegis/governance": "workspace:*",
+    "@aegis/persistence": "workspace:*"
+  }
+}

@@ -1,0 +1,2143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>aegis · 10-ft TV Wallboard (GitHub Pages)</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    background-color: #090d12;
+    color: #f1f5f9;
+    font-family: "DejaVu Sans", Arial, Helvetica, sans-serif;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .tv-safe {
+    box-sizing: border-box;
+    padding: 20px 28px 230px 28px;
+    width: 100%;
+  }
+  .mono { font-family: "DejaVu Sans Mono", "Courier New", Courier, monospace; }
+  .header {
+    background-color: #0e141d;
+    border: 2px solid #233044;
+    padding: 14px 18px;
+    margin-bottom: 14px;
+  }
+  .header-row { width: 100%; border-collapse: collapse; }
+  .brand { font-size: 24px; font-weight: bold; color: #38bdf8; letter-spacing: 1px; }
+  .subtitle { font-size: 13px; color: #94a3b8; margin-top: 4px; }
+  .badge {
+    display: inline-block;
+    padding: 5px 10px;
+    border: 2px solid #34d399;
+    color: #34d399;
+    background-color: #06281e;
+    font-size: 12px;
+    font-weight: bold;
+    margin: 3px 0 3px 6px;
+  }
+  .badge-cyan { border-color: #38bdf8; color: #38bdf8; background-color: #082032; cursor: pointer; }
+  .badge-amber { border-color: #fbbf24; color: #fbbf24; background-color: #2c1d05; }
+  .channel-bar {
+    background-color: #0e141d;
+    border: 2px solid #233044;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+  }
+  .channel-strip { display: inline; }
+  .nav-btn {
+    display: inline-block;
+    padding: 8px 12px;
+    margin: 2px 6px 2px 0;
+    border: 2px solid #38bdf8;
+    background-color: #082032;
+    color: #38bdf8;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .ch-btn {
+    display: inline-block;
+    padding: 8px 12px;
+    margin: 2px 6px 2px 0;
+    border: 2px solid #263449;
+    background-color: #131b27;
+    color: #cbd5e1;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .ch-btn-active { border-color: #38bdf8; background-color: #0e3a59; color: #ffffff; }
+  .main-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 12px 0;
+    margin-left: -12px;
+    margin-right: -12px;
+  }
+  .panel {
+    background-color: #111824;
+    border: 2px solid #233044;
+    padding: 16px 18px;
+    vertical-align: top;
+    opacity: 1;
+    -webkit-transition: opacity 220ms ease-in-out, border-color 220ms ease-in-out;
+    -moz-transition: opacity 220ms ease-in-out, border-color 220ms ease-in-out;
+    -o-transition: opacity 220ms ease-in-out, border-color 220ms ease-in-out;
+    transition: opacity 220ms ease-in-out, border-color 220ms ease-in-out;
+  }
+  .panel.panel-switching {
+    opacity: 0.15;
+    border-color: #38bdf8;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .panel {
+      -webkit-transition: none;
+      -moz-transition: none;
+      -o-transition: none;
+      transition: none;
+    }
+  }
+  .panel-title {
+    font-size: 14px;
+    font-weight: bold;
+    color: #38bdf8;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 1px solid #233044;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+  }
+  .hero-ch { font-size: 28px; font-weight: bold; color: #ffffff; margin-bottom: 6px; }
+  .hero-cat { font-size: 14px; color: #38bdf8; margin-bottom: 12px; }
+  .hero-desc { font-size: 17px; line-height: 1.45; color: #e2e8f0; margin-bottom: 16px; }
+  .kv-table { width: 100%; border-collapse: collapse; }
+  .kv-table td { padding: 6px 4px; border-bottom: 1px solid #1e293b; font-size: 14px; }
+  .kv-key { color: #94a3b8; }
+  .kv-val { color: #f8fafc; text-align: right; font-weight: bold; }
+  .ok { color: #34d399; }
+  .warn { color: #fbbf24; }
+  .accent { color: #38bdf8; }
+  .err { color: #f87171; }
+  .status-icon {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    vertical-align: -3px;
+    margin-right: 8px;
+    line-height: 0;
+  }
+  .status-icon svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+  }
+  .pkg-chip {
+    display: inline-block;
+    padding: 4px 8px;
+    margin: 3px 5px 3px 0;
+    border: 1px solid #2c3e58;
+    background-color: #0b111a;
+    color: #7dd3fc;
+    font-size: 12px;
+  }
+  .footer {
+    position: fixed;
+    left: 28px;
+    right: 28px;
+    bottom: 14px;
+    z-index: 30;
+    background-color: #0e141d;
+    border: 2px solid #233044;
+    padding: 9px 14px;
+    font-size: 13px;
+    color: #94a3b8;
+  }
+  .qr-dock {
+    position: fixed;
+    right: 28px;
+    bottom: 64px;
+    z-index: 40;
+    width: 158px;
+    background-color: #0e141d;
+    border: 2px solid #38bdf8;
+    padding: 10px 10px 8px 10px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.68);
+  }
+  .qr-title {
+    font-size: 11px;
+    font-weight: bold;
+    color: #38bdf8;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .qr-frame {
+    display: inline-block;
+    background-color: #ffffff;
+    padding: 4px;
+    line-height: 0;
+    border: 1px solid #38bdf8;
+  }
+  .qr-frame svg {
+    display: block;
+    width: 128px;
+    height: 128px;
+  }
+  .qr-caption {
+    font-size: 11px;
+    color: #e2e8f0;
+    margin-top: 6px;
+    line-height: 1.3;
+  }
+  .qr-ws-hint {
+    font-size: 9px;
+    color: #7dd3fc;
+    margin-top: 3px;
+    word-break: break-all;
+    line-height: 1.25;
+  }
+  .qr-link {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+  }
+  @media (max-width: 820px) {
+    .tv-safe { padding: 12px 12px 96px 12px; }
+    .main-table, .main-table tbody, .main-table tr, .main-table td {
+      display: block;
+      width: 100% !important;
+      box-sizing: border-box;
+      margin: 0;
+    }
+    .main-table td.panel { margin-bottom: 12px; }
+    .nav-btn, .ch-btn { padding: 12px 14px; font-size: 14px; margin: 4px 6px 4px 0; }
+    .qr-dock { display: none; }
+    .footer { left: 10px; right: 10px; bottom: 8px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="tv-safe">
+  <div class="header">
+    <table class="header-row">
+      <tr>
+        <td>
+          <div class="brand mono">AEGIS · 10-FT TV WALLBOARD</div>
+          <div class="subtitle mono">M3&rarr;M0 &times; L1&rarr;L3 &times; T1&rarr;T3 &middot; 12 @aegis/* Monorepo Packages &middot; GitHub Pages &amp; Panasonic TV Edition</div>
+        </td>
+        <td style="text-align:right; vertical-align:middle;">
+          <span class="badge mono" id="badge-mode">WS STREAM</span>
+          <span class="badge badge-cyan mono" id="badge-cycle" onclick="window.__aegisToggleAutoCycle()">AUTO-CYCLE: OFF</span>
+          <span class="badge badge-amber mono" id="badge-clock">9 HUBS</span>
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="channel-bar mono">
+    <span class="nav-btn" onclick="window.__aegisStepChannel(-1)">&lt; PREV</span>
+    <span class="nav-btn" onclick="window.__aegisStepChannel(1)">NEXT &gt;</span>
+    <span class="channel-strip" id="channel-strip"></span>
+  </div>
+
+  <table class="main-table">
+    <tr>
+      <td class="panel" style="width:55%;">
+        <div class="panel-title mono">Active Channel Spotlight</div>
+        <div class="hero-ch" id="spot-title">CH 01 &middot; Command Overview</div>
+        <div class="hero-cat mono" id="spot-cat">1 &middot; OVERVIEW &amp; AI &middot; route://overview</div>
+        <div class="hero-desc" id="spot-desc">Executive health across M3..M0 layers, 84 sealed VTS assertions, and hybrid eu-north-1 cloud/edge topology.</div>
+
+        <div class="panel-title mono" style="margin-top:14px;">Kanban &amp; Delivery Board</div>
+        <table class="kv-table mono">
+          <tr><td class="kv-key"><span class="status-icon" id="ico-kb-backlog" aria-hidden="true"><svg viewBox="0 0 18 18" width="18" height="18"><circle cx="9" cy="9" r="7" fill="none" stroke="#94a3b8" stroke-width="2"/><circle cx="9" cy="9" r="2.5" fill="#94a3b8"/></svg></span>Backlog</td><td class="kv-val" id="kb-backlog">1</td></tr>
+          <tr><td class="kv-key"><span class="status-icon" id="ico-kb-progress" aria-hidden="true"><svg viewBox="0 0 18 18" width="18" height="18"><circle cx="9" cy="9" r="7" fill="#082f49" stroke="#38bdf8" stroke-width="2"/><circle cx="9" cy="9" r="3" fill="#38bdf8"/></svg></span>In Progress (WIP &le; 3)</td><td class="kv-val accent" id="kb-progress">2</td></tr>
+          <tr><td class="kv-key"><span class="status-icon" id="ico-kb-review" aria-hidden="true"><svg viewBox="0 0 18 18" width="18" height="18"><polygon points="9,2 17,16 1,16" fill="#422006" stroke="#fbbf24" stroke-width="1.8" stroke-linejoin="round"/><rect x="8.1" y="6.8" width="1.8" height="4.8" fill="#fbbf24"/><rect x="8.1" y="12.6" width="1.8" height="1.8" fill="#fbbf24"/></svg></span>Gate Review (WIP &le; 2)</td><td class="kv-val warn" id="kb-review">2</td></tr>
+          <tr><td class="kv-key"><span class="status-icon" id="ico-kb-done" aria-hidden="true"><svg viewBox="0 0 18 18" width="18" height="18"><circle cx="9" cy="9" r="7.5" fill="#064e3b" stroke="#34d399" stroke-width="1.8"/><path d="M5.5 9.2 L8 11.7 L12.8 6.5" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Done / Verified</td><td class="kv-val ok" id="kb-done">1</td></tr>
+        </table>
+      </td>
+
+      <td class="panel" style="width:45%;">
+        <div class="panel-title mono">Aegis Kernel &amp; Sovereign OS Telemetry</div>
+        <table class="kv-table mono">
+          <tr><td class="kv-key"><span class="status-icon" id="ico-tel-hash" aria-hidden="true"><svg viewBox="0 0 18 18" width="18" height="18"><circle cx="9" cy="9" r="7.5" fill="#064e3b" stroke="#34d399" stroke-width="1.8"/><path d="M5.5 9.2 L8 11.7 L12.8 6.5" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Epoch 0 FNV1a-64</td><td class="kv-val ok" id="tel-hash">authoritative-epoch0 (21 objs)</td></tr>
+          <tr><td class="kv-key"><span class="status-icon" id="ico-tel-vts46" aria-hidden="true"><svg viewBox="0 0 18 18" width="18" height="18"><circle cx="9" cy="9" r="7.5" fill="#064e3b" stroke="#34d399" stroke-width="1.8"/><path d="M5.5 9.2 L8 11.7 L12.8 6.5" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>VTS-46..48 Sealed</td><td class="kv-val ok" id="tel-vts46">43/43 PASS</td></tr>
+          <tr><td class="kv-key"><span class="status-icon" id="ico-tel-vts01" aria-hidden="true"><svg viewBox="0 0 18 18" width="18" height="18"><circle cx="9" cy="9" r="7.5" fill="#064e3b" stroke="#34d399" stroke-width="1.8"/><path d="M5.5 9.2 L8 11.7 L12.8 6.5" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>VTS-01..45 Sealed</td><td class="kv-val ok" id="tel-vts01">41/41 PASS</td></tr>
+          <tr><td class="kv-key"><span class="status-icon" id="ico-tel-vfs" aria-hidden="true"><svg viewBox="0 0 18 18" width="18" height="18"><circle cx="9" cy="9" r="7.5" fill="#064e3b" stroke="#34d399" stroke-width="1.8"/><path d="M5.5 9.2 L8 11.7 L12.8 6.5" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Sovereign VFS Mount</td><td class="kv-val ok" id="tel-vfs">/obj/aegis (52 vts)</td></tr>
+          <tr><td class="kv-key"><span class="status-icon" id="ico-tel-epoch" aria-hidden="true"><svg viewBox="0 0 18 18" width="18" height="18"><circle cx="9" cy="9" r="7" fill="#082f49" stroke="#38bdf8" stroke-width="2"/><circle cx="9" cy="9" r="3" fill="#38bdf8"/></svg></span>Piumarta Kernel Epoch</td><td class="kv-val accent" id="tel-epoch">#2</td></tr>
+          <tr><td class="kv-key"><span class="status-icon" id="ico-tel-sdlc" aria-hidden="true"><svg viewBox="0 0 18 18" width="18" height="18"><polygon points="9,2 17,16 1,16" fill="#422006" stroke="#fbbf24" stroke-width="1.8" stroke-linejoin="round"/><rect x="8.1" y="6.8" width="1.8" height="4.8" fill="#fbbf24"/><rect x="8.1" y="12.6" width="1.8" height="1.8" fill="#fbbf24"/></svg></span>Active SDLC Phase</td><td class="kv-val warn" id="tel-sdlc">P2 · Implement (Gate 3)</td></tr>
+          <tr><td class="kv-key"><span class="status-icon" id="ico-tel-s3" aria-hidden="true"><svg viewBox="0 0 18 18" width="18" height="18"><circle cx="9" cy="9" r="7.5" fill="#064e3b" stroke="#34d399" stroke-width="1.8"/><path d="M5.5 9.2 L8 11.7 L12.8 6.5" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>S3 Persistence</td><td class="kv-val accent" id="tel-s3">aegis-sovereign-seed-eu-north-1 [eu-north-1]</td></tr>
+          <tr><td class="kv-key"><span class="status-icon" id="ico-tel-copilot" aria-hidden="true"><svg viewBox="0 0 18 18" width="18" height="18"><circle cx="9" cy="9" r="7" fill="#082f49" stroke="#38bdf8" stroke-width="2"/><circle cx="9" cy="9" r="3" fill="#38bdf8"/></svg></span>Gemini Copilot</td><td class="kv-val accent" id="tel-copilot">Architect &middot; Gemini 2.5 Flash (8 tools)</td></tr>
+          <tr><td class="kv-key"><span class="status-icon" id="ico-tel-ws" aria-hidden="true"><svg viewBox="0 0 18 18" width="18" height="18"><circle cx="9" cy="9" r="7" fill="#082f49" stroke="#38bdf8" stroke-width="2"/><circle cx="9" cy="9" r="3" fill="#38bdf8"/></svg></span>WebSocket Health</td><td class="kv-val accent" id="tel-ws">Simulated</td></tr>
+          <tr><td class="kv-key"><span class="status-icon" id="ico-tel-fleet" aria-hidden="true"><svg viewBox="0 0 18 18" width="18" height="18"><circle cx="9" cy="9" r="7.5" fill="#064e3b" stroke="#34d399" stroke-width="1.8"/><path d="M5.5 9.2 L8 11.7 L12.8 6.5" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Fleet &amp; Approvals</td><td class="kv-val ok" id="tel-fleet">0 peers &middot; KS TEE &middot; 0 pending</td></tr>
+        </table>
+
+        <div class="panel-title mono" style="margin-top:14px;">12 Scoped @aegis/* Monorepo Packages</div>
+        <div id="pkg-list" class="mono"></div>
+      </td>
+    </tr>
+  </table>
+</div>
+
+<div class="qr-dock mono" id="qr-dock">
+  <div class="qr-title">Mobile Remote</div>
+  <a class="qr-link" id="qr-link" href="?ws=wss://your-internal-aegis-stream.com" target="_blank" rel="noopener noreferrer" title="Scan to open mobile controller for this TV wallboard">
+    <div class="qr-frame" id="qr-svg-wrap" aria-label="QR code to open mobile remote control"></div>
+    <div class="qr-caption">Scan to control TV</div>
+    <div class="qr-ws-hint" id="qr-ws-hint">?ws=wss://your-internal-aegis-stream.com</div>
+  </a>
+</div>
+
+<div class="footer mono">
+  <span style="color:#38bdf8;font-weight:bold;">REMOTE / KEYBOARD:</span>
+  [Left / Right / CH+-] Switch Channel &nbsp;&bull;&nbsp;
+  [OK / Enter] Toggle Auto-Cycle (10s) &nbsp;&bull;&nbsp;
+  [1-9] Direct Channel &nbsp;&bull;&nbsp;
+  <span id="footer-status" style="color:#34d399;">GitHub Pages Panasonic TV Wallboard Ready (9 Hubs &middot; Keys 1-9)</span>
+</div>
+
+<script type="text/javascript" id="aegis-tv-polyfill">
+/* ============================================================================
+ * Aegis Legacy Panasonic TV Browser Polyfill & Proxy Layer (Pure ES3/ES5)
+ * Bridges ES5/ES6 language gaps, normalizes legacy DOM/Event/rAF APIs, and
+ * proxies WebSocket connections (native, MozWebSocket, WebKitWebSocket, or
+ * XHR-polling fallback) with zero external dependencies.
+ * ============================================================================ */
+(function (global, doc) {
+  "use strict";
+
+  var applied = [];
+
+  function markApplied(name) {
+    applied.push(name);
+  }
+
+  function defineHidden(target, key, value) {
+    if (Object.defineProperty) {
+      try {
+        Object.defineProperty(target, key, {
+          value: value,
+          writable: true,
+          configurable: true,
+          enumerable: false
+        });
+        return;
+      } catch (e) {}
+    }
+    target[key] = value;
+  }
+
+  /* ---- 1. Console Safety Shim ---- */
+  if (!global.console) {
+    var noop = function () {};
+    global.console = { log: noop, info: noop, warn: noop, error: noop, debug: noop };
+    markApplied("console");
+  }
+
+  /* ---- 2. ES5 / ES6 Language & Built-in Polyfills ---- */
+  if (!Date.now) {
+    Date.now = function () { return new Date().getTime(); };
+    markApplied("Date.now");
+  }
+
+  if (!Number.isNaN) {
+    Number.isNaN = function (v) { return typeof v === "number" && isNaN(v); };
+    markApplied("Number.isNaN");
+  }
+
+  if (!Number.isFinite) {
+    Number.isFinite = function (v) { return typeof v === "number" && isFinite(v); };
+    markApplied("Number.isFinite");
+  }
+
+  if (!Function.prototype.bind) {
+    defineHidden(Function.prototype, "bind", function (thisArg) {
+      if (typeof this !== "function") {
+        throw new TypeError("Function.prototype.bind called on non-callable");
+      }
+      var fn = this;
+      var boundArgs = Array.prototype.slice.call(arguments, 1);
+      var F = function () {};
+      var Bound = function () {
+        var callArgs = boundArgs.concat(Array.prototype.slice.call(arguments));
+        return fn.apply(this instanceof F ? this : thisArg, callArgs);
+      };
+      if (fn.prototype) { F.prototype = fn.prototype; }
+      Bound.prototype = new F();
+      return Bound;
+    });
+    markApplied("Function.prototype.bind");
+  }
+
+  if (!String.prototype.trim) {
+    defineHidden(String.prototype, "trim", function () {
+      return String(this).replace(/^[\s\uFEFF\xA0]+|[\s\uFEFF\xA0]+$/g, "");
+    });
+    markApplied("String.prototype.trim");
+  }
+
+  if (!String.prototype.startsWith) {
+    defineHidden(String.prototype, "startsWith", function (search, pos) {
+      var s = String(this);
+      var start = (!pos || pos < 0) ? 0 : +pos;
+      return s.substring(start, start + search.length) === search;
+    });
+    markApplied("String.prototype.startsWith");
+  }
+
+  if (!String.prototype.endsWith) {
+    defineHidden(String.prototype, "endsWith", function (search, thisLen) {
+      var s = String(this);
+      var len = (typeof thisLen === "undefined" || thisLen > s.length) ? s.length : thisLen;
+      return s.substring(len - search.length, len) === search;
+    });
+    markApplied("String.prototype.endsWith");
+  }
+
+  if (!String.prototype.includes) {
+    defineHidden(String.prototype, "includes", function (search, start) {
+      if (typeof start !== "number") { start = 0; }
+      if (start + search.length > this.length) { return false; }
+      return String(this).indexOf(search, start) !== -1;
+    });
+    markApplied("String.prototype.includes");
+  }
+
+  if (!String.prototype.padStart) {
+    defineHidden(String.prototype, "padStart", function (targetLength, padString) {
+      var s = String(this);
+      targetLength = targetLength >> 0;
+      padString = String(typeof padString !== "undefined" ? padString : " ");
+      if (s.length >= targetLength || !padString.length) { return s; }
+      var needed = targetLength - s.length;
+      var pad = "";
+      while (pad.length < needed) { pad += padString; }
+      return pad.slice(0, needed) + s;
+    });
+    markApplied("String.prototype.padStart");
+  }
+
+  if (!Array.isArray) {
+    Array.isArray = function (arg) {
+      return Object.prototype.toString.call(arg) === "[object Array]";
+    };
+    markApplied("Array.isArray");
+  }
+
+  if (!Array.from) {
+    Array.from = function (arrayLike, mapFn, thisArg) {
+      var out = [];
+      if (arrayLike === null || typeof arrayLike === "undefined") { return out; }
+      var len = arrayLike.length >>> 0;
+      for (var i = 0; i < len; i++) {
+        var val = arrayLike[i];
+        out.push(typeof mapFn === "function" ? mapFn.call(thisArg, val, i) : val);
+      }
+      return out;
+    };
+    markApplied("Array.from");
+  }
+
+  if (!Array.prototype.indexOf) {
+    defineHidden(Array.prototype, "indexOf", function (searchElement, fromIndex) {
+      var len = this.length >>> 0;
+      if (len === 0) { return -1; }
+      var n = +fromIndex || 0;
+      if (Math.abs(n) === Infinity) { n = 0; }
+      if (n >= len) { return -1; }
+      var k = Math.max(n >= 0 ? n : len - Math.abs(n), 0);
+      while (k < len) {
+        if (k in this && this[k] === searchElement) { return k; }
+        k++;
+      }
+      return -1;
+    });
+    markApplied("Array.prototype.indexOf");
+  }
+
+  if (!Array.prototype.forEach) {
+    defineHidden(Array.prototype, "forEach", function (cb, thisArg) {
+      var len = this.length >>> 0;
+      for (var i = 0; i < len; i++) {
+        if (i in this) { cb.call(thisArg, this[i], i, this); }
+      }
+    });
+    markApplied("Array.prototype.forEach");
+  }
+
+  if (!Array.prototype.map) {
+    defineHidden(Array.prototype, "map", function (cb, thisArg) {
+      var len = this.length >>> 0;
+      var res = new Array(len);
+      for (var i = 0; i < len; i++) {
+        if (i in this) { res[i] = cb.call(thisArg, this[i], i, this); }
+      }
+      return res;
+    });
+    markApplied("Array.prototype.map");
+  }
+
+  if (!Array.prototype.filter) {
+    defineHidden(Array.prototype, "filter", function (cb, thisArg) {
+      var len = this.length >>> 0;
+      var res = [];
+      for (var i = 0; i < len; i++) {
+        if (i in this && cb.call(thisArg, this[i], i, this)) { res.push(this[i]); }
+      }
+      return res;
+    });
+    markApplied("Array.prototype.filter");
+  }
+
+  if (!Array.prototype.find) {
+    defineHidden(Array.prototype, "find", function (predicate, thisArg) {
+      var len = this.length >>> 0;
+      for (var i = 0; i < len; i++) {
+        var val = this[i];
+        if (predicate.call(thisArg, val, i, this)) { return val; }
+      }
+      return undefined;
+    });
+    markApplied("Array.prototype.find");
+  }
+
+  if (!Array.prototype.includes) {
+    defineHidden(Array.prototype, "includes", function (search, fromIndex) {
+      var len = this.length >>> 0;
+      if (len === 0) { return false; }
+      var n = fromIndex | 0;
+      var k = Math.max(n >= 0 ? n : len + n, 0);
+      while (k < len) {
+        if (this[k] === search || (Number.isNaN(this[k]) && Number.isNaN(search))) { return true; }
+        k++;
+      }
+      return false;
+    });
+    markApplied("Array.prototype.includes");
+  }
+
+  if (!Object.keys) {
+    Object.keys = function (obj) {
+      var out = [];
+      if (obj === null || typeof obj === "undefined") { return out; }
+      for (var k in obj) {
+        if (Object.prototype.hasOwnProperty.call(obj, k)) { out.push(k); }
+      }
+      return out;
+    };
+    markApplied("Object.keys");
+  }
+
+  if (!Object.create) {
+    Object.create = function (proto) {
+      var F = function () {};
+      F.prototype = proto;
+      return new F();
+    };
+    markApplied("Object.create");
+  }
+
+  if (!Object.assign) {
+    Object.assign = function (target) {
+      if (target === null || typeof target === "undefined") {
+        throw new TypeError("Cannot convert undefined or null to object");
+      }
+      var to = Object(target);
+      for (var i = 1; i < arguments.length; i++) {
+        var src = arguments[i];
+        if (src !== null && typeof src !== "undefined") {
+          for (var key in src) {
+            if (Object.prototype.hasOwnProperty.call(src, key)) {
+              to[key] = src[key];
+            }
+          }
+        }
+      }
+      return to;
+    };
+    markApplied("Object.assign");
+  }
+
+  if (!Object.values) {
+    Object.values = function (obj) {
+      var keys = Object.keys(obj);
+      var out = [];
+      for (var i = 0; i < keys.length; i++) { out.push(obj[keys[i]]); }
+      return out;
+    };
+    markApplied("Object.values");
+  }
+
+  if (!Object.entries) {
+    Object.entries = function (obj) {
+      var keys = Object.keys(obj);
+      var out = [];
+      for (var i = 0; i < keys.length; i++) { out.push([keys[i], obj[keys[i]]]); }
+      return out;
+    };
+    markApplied("Object.entries");
+  }
+
+  if (!global.JSON) {
+    var escJsonStr = function (str) {
+      return '"' + String(str)
+        .replace(/\\/g, "\\\\")
+        .replace(/"/g, '\\"')
+        .replace(/\n/g, "\\n")
+        .replace(/\r/g, "\\r")
+        .replace(/\t/g, "\\t") + '"';
+    };
+    var fallbackStringify = function (val) {
+      if (val === null) { return "null"; }
+      var t = typeof val;
+      if (t === "number") { return isFinite(val) ? String(val) : "null"; }
+      if (t === "boolean") { return val ? "true" : "false"; }
+      if (t === "string") { return escJsonStr(val); }
+      if (Array.isArray(val)) {
+        var arr = [];
+        for (var i = 0; i < val.length; i++) { arr.push(fallbackStringify(val[i]) || "null"); }
+        return "[" + arr.join(",") + "]";
+      }
+      if (t === "object") {
+        var keys = Object.keys(val);
+        var pairs = [];
+        for (var j = 0; j < keys.length; j++) {
+          var v = fallbackStringify(val[keys[j]]);
+          if (typeof v !== "undefined") { pairs.push(escJsonStr(keys[j]) + ":" + v); }
+        }
+        return "{" + pairs.join(",") + "}";
+      }
+      return undefined;
+    };
+    global.JSON = {
+      stringify: fallbackStringify,
+      parse: function (text) {
+        return (new Function("return (" + text + ")"))();
+      }
+    };
+    markApplied("JSON");
+  }
+
+  if (typeof global.Promise !== "function") {
+    var MiniPromise = function (executor) {
+      var self = this;
+      self._state = 0; // 0 pending, 1 fulfilled, 2 rejected
+      self._value = undefined;
+      self._handlers = [];
+      function settle(state, val) {
+        if (self._state !== 0) { return; }
+        if (state === 1 && val && typeof val.then === "function") {
+          val.then(function (v) { settle(1, v); }, function (e) { settle(2, e); });
+          return;
+        }
+        self._state = state;
+        self._value = val;
+        global.setTimeout(function () {
+          for (var i = 0; i < self._handlers.length; i++) {
+            self._handlers[i](self._state, self._value);
+          }
+          self._handlers = [];
+        }, 0);
+      }
+      try {
+        executor(function (v) { settle(1, v); }, function (e) { settle(2, e); });
+      } catch (err) {
+        settle(2, err);
+      }
+    };
+    MiniPromise.prototype.then = function (onFulfilled, onRejected) {
+      var self = this;
+      return new MiniPromise(function (resolve, reject) {
+        function handle(state, val) {
+          var cb = state === 1 ? onFulfilled : onRejected;
+          if (typeof cb !== "function") {
+            if (state === 1) { resolve(val); } else { reject(val); }
+            return;
+          }
+          try { resolve(cb(val)); } catch (err) { reject(err); }
+        }
+        if (self._state === 0) { self._handlers.push(handle); }
+        else { global.setTimeout(function () { handle(self._state, self._value); }, 0); }
+      });
+    };
+    MiniPromise.prototype["catch"] = function (onRejected) {
+      return this.then(null, onRejected);
+    };
+    MiniPromise.resolve = function (v) { return new MiniPromise(function (res) { res(v); }); };
+    MiniPromise.reject = function (e) { return new MiniPromise(function (_, rej) { rej(e); }); };
+    MiniPromise.all = function (list) {
+      return new MiniPromise(function (resolve, reject) {
+        var arr = Array.from(list || []);
+        if (!arr.length) { resolve([]); return; }
+        var out = new Array(arr.length);
+        var remaining = arr.length;
+        for (var i = 0; i < arr.length; i++) {
+          (function (idx) {
+            MiniPromise.resolve(arr[idx]).then(function (v) {
+              out[idx] = v;
+              remaining -= 1;
+              if (remaining === 0) { resolve(out); }
+            }, reject);
+          })(i);
+        }
+      });
+    };
+    global.Promise = MiniPromise;
+    markApplied("Promise");
+  }
+
+  /* ---- 3. DOM, Event & Animation Polyfills ---- */
+  if (doc && !doc.getElementsByClassName) {
+    doc.getElementsByClassName = function (classNames) {
+      var wanted = String(classNames || "").trim().split(/\s+/);
+      var all = doc.getElementsByTagName("*");
+      var result = [];
+      for (var i = 0; i < all.length; i++) {
+        var cls = " " + (all[i].className || "") + " ";
+        var matched = true;
+        for (var j = 0; j < wanted.length; j++) {
+          if (wanted[j] && cls.indexOf(" " + wanted[j] + " ") === -1) {
+            matched = false;
+            break;
+          }
+        }
+        if (matched) { result.push(all[i]); }
+      }
+      return result;
+    };
+    markApplied("document.getElementsByClassName");
+  }
+
+  if (doc && !doc.querySelectorAll) {
+    doc.querySelectorAll = function (selector) {
+      var parts = String(selector || "").split(",");
+      var out = [];
+      for (var p = 0; p < parts.length; p++) {
+        var sel = parts[p].trim();
+        if (!sel) { continue; }
+        if (sel.charAt(0) === "#") {
+          var byIdEl = doc.getElementById(sel.substring(1));
+          if (byIdEl) { out.push(byIdEl); }
+        } else if (sel.charAt(0) === ".") {
+          var byCls = doc.getElementsByClassName(sel.substring(1));
+          for (var c = 0; c < byCls.length; c++) { out.push(byCls[c]); }
+        } else {
+          var dotIdx = sel.indexOf(".");
+          var tag = dotIdx === -1 ? sel : sel.substring(0, dotIdx);
+          var clsReq = dotIdx === -1 ? "" : sel.substring(dotIdx + 1);
+          var nodes = doc.getElementsByTagName(tag || "*");
+          for (var n = 0; n < nodes.length; n++) {
+            if (!clsReq || (" " + (nodes[n].className || "") + " ").indexOf(" " + clsReq + " ") !== -1) {
+              out.push(nodes[n]);
+            }
+          }
+        }
+      }
+      return out;
+    };
+    doc.querySelector = function (selector) {
+      var list = doc.querySelectorAll(selector);
+      return list.length ? list[0] : null;
+    };
+    markApplied("document.querySelectorAll");
+  }
+
+  var ElemProto = global.Element && global.Element.prototype;
+  if (ElemProto) {
+    if (!ElemProto.matches) {
+      ElemProto.matches = ElemProto.matchesSelector ||
+        ElemProto.webkitMatchesSelector ||
+        ElemProto.mozMatchesSelector ||
+        ElemProto.msMatchesSelector ||
+        ElemProto.oMatchesSelector ||
+        function (s) {
+          var matches = (this.document || this.ownerDocument).querySelectorAll(s);
+          var i = matches.length;
+          while (--i >= 0 && matches[i] !== this) {}
+          return i > -1;
+        };
+      markApplied("Element.prototype.matches");
+    }
+
+    if (!ElemProto.closest) {
+      ElemProto.closest = function (s) {
+        var el = this;
+        while (el && el.nodeType === 1) {
+          if (el.matches(s)) { return el; }
+          el = el.parentElement || el.parentNode;
+        }
+        return null;
+      };
+      markApplied("Element.prototype.closest");
+    }
+
+    if (doc && doc.createElement && !("classList" in doc.createElement("div")) && Object.defineProperty) {
+      try {
+        Object.defineProperty(ElemProto, "classList", {
+          get: function () {
+            var el = this;
+            function readTokens() {
+              var raw = String(el.className || "").trim();
+              return raw ? raw.split(/\s+/) : [];
+            }
+            function writeTokens(list) { el.className = list.join(" "); }
+            return {
+              contains: function (cls) { return readTokens().indexOf(cls) !== -1; },
+              add: function (cls) {
+                var list = readTokens();
+                if (list.indexOf(cls) === -1) { list.push(cls); writeTokens(list); }
+              },
+              remove: function (cls) {
+                var list = readTokens();
+                var next = [];
+                for (var i = 0; i < list.length; i++) {
+                  if (list[i] !== cls) { next.push(list[i]); }
+                }
+                writeTokens(next);
+              },
+              toggle: function (cls, force) {
+                var has = readTokens().indexOf(cls) !== -1;
+                var shouldAdd = typeof force === "boolean" ? force : !has;
+                if (shouldAdd) { this.add(cls); } else { this.remove(cls); }
+                return shouldAdd;
+              }
+            };
+          }
+        });
+        markApplied("Element.prototype.classList");
+      } catch (e) {}
+    }
+  }
+
+  if (typeof global.CustomEvent !== "function") {
+    global.CustomEvent = function (eventName, params) {
+      var opts = params || { bubbles: false, cancelable: false, detail: undefined };
+      var evt;
+      try {
+        evt = doc.createEvent("CustomEvent");
+        evt.initCustomEvent(eventName, !!opts.bubbles, !!opts.cancelable, opts.detail);
+      } catch (e) {
+        evt = doc.createEvent("Event");
+        evt.initEvent(eventName, !!opts.bubbles, !!opts.cancelable);
+        evt.detail = opts.detail;
+      }
+      return evt;
+    };
+    markApplied("CustomEvent");
+  }
+
+  var nativeRaf = global.requestAnimationFrame ||
+    global.webkitRequestAnimationFrame ||
+    global.mozRequestAnimationFrame ||
+    global.oRequestAnimationFrame ||
+    global.msRequestAnimationFrame;
+  var nativeCancelRaf = global.cancelAnimationFrame ||
+    global.webkitCancelAnimationFrame ||
+    global.mozCancelAnimationFrame ||
+    global.oCancelAnimationFrame ||
+    global.msCancelAnimationFrame;
+
+  if (!nativeRaf) {
+    global.requestAnimationFrame = function (cb) {
+      return global.setTimeout(function () { cb(Date.now()); }, 16);
+    };
+    global.cancelAnimationFrame = function (id) { global.clearTimeout(id); };
+    markApplied("requestAnimationFrame");
+  } else if (!global.requestAnimationFrame) {
+    global.requestAnimationFrame = function (cb) { return nativeRaf.call(global, cb); };
+    global.cancelAnimationFrame = function (id) {
+      if (nativeCancelRaf) { nativeCancelRaf.call(global, id); }
+    };
+    markApplied("requestAnimationFrame:prefixed");
+  }
+
+  /* ---- 4. Hardened DOM & Event Proxy Facade ---- */
+  function resolveEl(elOrId) {
+    if (!elOrId) { return null; }
+    return typeof elOrId === "string" ? doc.getElementById(elOrId) : elOrId;
+  }
+
+  function normalizeEvent(rawEv) {
+    var e = rawEv || global.event || {};
+    return {
+      originalEvent: e,
+      type: e.type || "",
+      target: e.target || e.srcElement || null,
+      keyCode: e.keyCode || e.which || 0,
+      which: e.which || e.keyCode || 0,
+      preventDefault: function () {
+        if (e.preventDefault) { e.preventDefault(); } else { e.returnValue = false; }
+      },
+      stopPropagation: function () {
+        if (e.stopPropagation) { e.stopPropagation(); } else { e.cancelBubble = true; }
+      }
+    };
+  }
+
+  function createXhr() {
+    if (typeof global.XMLHttpRequest !== "undefined") {
+      try { return new global.XMLHttpRequest(); } catch (e) {}
+    }
+    var progIds = ["Msxml2.XMLHTTP.6.0", "Msxml2.XMLHTTP", "Microsoft.XMLHTTP"];
+    for (var i = 0; i < progIds.length; i++) {
+      try { return new global.ActiveXObject(progIds[i]); } catch (e2) {}
+    }
+    return null;
+  }
+
+  var domProxy = {
+    byId: function (id) { return doc.getElementById(id); },
+    byClass: function (cls, root) {
+      var scope = root || doc;
+      var nodes = scope.getElementsByClassName ? scope.getElementsByClassName(cls) : doc.getElementsByClassName(cls);
+      return Array.from(nodes || []);
+    },
+    query: function (sel, root) {
+      var scope = root || doc;
+      return scope.querySelector ? scope.querySelector(sel) : doc.querySelector(sel);
+    },
+    queryAll: function (sel, root) {
+      var scope = root || doc;
+      var nodes = scope.querySelectorAll ? scope.querySelectorAll(sel) : doc.querySelectorAll(sel);
+      return Array.from(nodes || []);
+    },
+    setText: function (elOrId, text) {
+      var el = resolveEl(elOrId);
+      if (!el) { return false; }
+      var val = (text === null || typeof text === "undefined") ? "" : String(text);
+      if (typeof el.textContent !== "undefined") {
+        el.textContent = val;
+      } else if (typeof el.innerText !== "undefined") {
+        el.innerText = val;
+      } else {
+        while (el.firstChild) { el.removeChild(el.firstChild); }
+        el.appendChild(doc.createTextNode(val));
+      }
+      return true;
+    },
+    setHtml: function (elOrId, html) {
+      var el = resolveEl(elOrId);
+      if (!el) { return false; }
+      el.innerHTML = (html === null || typeof html === "undefined") ? "" : String(html);
+      return true;
+    },
+    hasClass: function (elOrId, cls) {
+      var el = resolveEl(elOrId);
+      if (!el || !cls) { return false; }
+      if (el.classList && el.classList.contains) { return el.classList.contains(cls); }
+      return (" " + (el.className || "") + " ").indexOf(" " + cls + " ") !== -1;
+    },
+    addClass: function (elOrId, cls) {
+      var el = resolveEl(elOrId);
+      if (!el || !cls) { return; }
+      if (el.classList && el.classList.add) {
+        el.classList.add(cls);
+      } else if (!domProxy.hasClass(el, cls)) {
+        var base = String(el.className || "").trim();
+        el.className = base ? (base + " " + cls) : cls;
+      }
+    },
+    removeClass: function (elOrId, cls) {
+      var el = resolveEl(elOrId);
+      if (!el || !cls) { return; }
+      if (el.classList && el.classList.remove) {
+        el.classList.remove(cls);
+      } else {
+        var re = new RegExp("(^|\\s+)" + cls + "(\\s+|$)", "g");
+        el.className = String(el.className || "").replace(re, " ").trim();
+      }
+    },
+    toggleClass: function (elOrId, cls, force) {
+      var shouldAdd = typeof force === "boolean" ? force : !domProxy.hasClass(elOrId, cls);
+      if (shouldAdd) { domProxy.addClass(elOrId, cls); } else { domProxy.removeClass(elOrId, cls); }
+      return shouldAdd;
+    },
+    on: function (target, eventName, handler, capture) {
+      if (!target || !handler) { return null; }
+      var wrapped = function (ev) { return handler.call(target, normalizeEvent(ev)); };
+      if (target.addEventListener) {
+        target.addEventListener(eventName, wrapped, !!capture);
+      } else if (target.attachEvent) {
+        target.attachEvent("on" + eventName, wrapped);
+      } else {
+        target["on" + eventName] = wrapped;
+      }
+      return wrapped;
+    },
+    off: function (target, eventName, wrappedHandler, capture) {
+      if (!target || !wrappedHandler) { return; }
+      if (target.removeEventListener) {
+        target.removeEventListener(eventName, wrappedHandler, !!capture);
+      } else if (target.detachEvent) {
+        target.detachEvent("on" + eventName, wrappedHandler);
+      } else if (target["on" + eventName] === wrappedHandler) {
+        target["on" + eventName] = null;
+      }
+    },
+    forceReflow: function (elOrId) {
+      var el = resolveEl(elOrId);
+      if (!el) { return 0; }
+      try { return el.offsetWidth; } catch (e) { return 0; }
+    },
+    raf: function (cb) { return global.requestAnimationFrame(cb); },
+    cancelRaf: function (id) { global.cancelAnimationFrame(id); },
+    createXhr: createXhr
+  };
+
+  /* ---- 5. WebSocket Compatibility & Proxy Layer ---- */
+  var NativeWS = null;
+  var detectedWsTransport = "xhr-poll-proxy";
+  if (typeof global.WebSocket === "function" || typeof global.WebSocket === "object") {
+    NativeWS = global.WebSocket;
+    detectedWsTransport = "native";
+  } else if (typeof global.MozWebSocket === "function") {
+    NativeWS = global.MozWebSocket;
+    detectedWsTransport = "moz-prefixed";
+    markApplied("WebSocket:MozWebSocket");
+  } else if (typeof global.WebKitWebSocket === "function") {
+    NativeWS = global.WebKitWebSocket;
+    detectedWsTransport = "webkit-prefixed";
+    markApplied("WebSocket:WebKitWebSocket");
+  } else {
+    markApplied("WebSocket:xhr-poll-proxy");
+  }
+
+  function AegisWebSocketProxy(url, protocols) {
+    this.url = String(url || "");
+    this.protocols = protocols;
+    this.readyState = AegisWebSocketProxy.CONNECTING;
+    this.bufferedAmount = 0;
+    this.protocol = "";
+    this.extensions = "";
+    this.transport = detectedWsTransport;
+    this.onopen = null;
+    this.onmessage = null;
+    this.onerror = null;
+    this.onclose = null;
+    this._listeners = { open: [], message: [], error: [], close: [] };
+    this._sendQueue = [];
+    this._native = null;
+    this._pollTimer = null;
+    this._activeXhr = null;
+    this._closed = false;
+
+    if (NativeWS) {
+      this._connectNative();
+    } else {
+      this._connectXhrProxy();
+    }
+  }
+
+  AegisWebSocketProxy.CONNECTING = 0;
+  AegisWebSocketProxy.OPEN = 1;
+  AegisWebSocketProxy.CLOSING = 2;
+  AegisWebSocketProxy.CLOSED = 3;
+  AegisWebSocketProxy.prototype.CONNECTING = 0;
+  AegisWebSocketProxy.prototype.OPEN = 1;
+  AegisWebSocketProxy.prototype.CLOSING = 2;
+  AegisWebSocketProxy.prototype.CLOSED = 3;
+
+  AegisWebSocketProxy.prototype._emit = function (type, evt) {
+    var payload = evt || { type: type };
+    var inline = this["on" + type];
+    if (typeof inline === "function") {
+      try { inline.call(this, payload); } catch (e) {}
+    }
+    var list = this._listeners[type] || [];
+    for (var i = 0; i < list.length; i++) {
+      try { list[i].call(this, payload); } catch (e2) {}
+    }
+  };
+
+  AegisWebSocketProxy.prototype.addEventListener = function (type, fn) {
+    if (this._listeners[type] && typeof fn === "function") {
+      if (this._listeners[type].indexOf(fn) === -1) { this._listeners[type].push(fn); }
+    }
+  };
+
+  AegisWebSocketProxy.prototype.removeEventListener = function (type, fn) {
+    var list = this._listeners[type];
+    if (!list) { return; }
+    var idx = list.indexOf(fn);
+    if (idx !== -1) { list.splice(idx, 1); }
+  };
+
+  AegisWebSocketProxy.prototype._flushQueue = function () {
+    while (this._sendQueue.length > 0 && this.readyState === AegisWebSocketProxy.OPEN) {
+      var item = this._sendQueue.shift();
+      this._dispatchSend(item);
+    }
+  };
+
+  AegisWebSocketProxy.prototype._connectNative = function () {
+    var self = this;
+    try {
+      var sock = typeof self.protocols !== "undefined"
+        ? new NativeWS(self.url, self.protocols)
+        : new NativeWS(self.url);
+      self._native = sock;
+
+      sock.onopen = function (ev) {
+        if (self._closed) { return; }
+        self.readyState = AegisWebSocketProxy.OPEN;
+        self.protocol = sock.protocol || "";
+        self.extensions = sock.extensions || "";
+        self._flushQueue();
+        self._emit("open", ev || { type: "open" });
+      };
+
+      sock.onmessage = function (ev) {
+        if (self._closed) { return; }
+        self._emit("message", { type: "message", data: ev ? ev.data : "" });
+      };
+
+      sock.onerror = function (ev) {
+        if (self._closed) { return; }
+        self._emit("error", ev || { type: "error" });
+      };
+
+      sock.onclose = function (ev) {
+        if (self._closed) { return; }
+        self.readyState = AegisWebSocketProxy.CLOSED;
+        self._closed = true;
+        self._emit("close", {
+          type: "close",
+          code: (ev && typeof ev.code === "number") ? ev.code : 1000,
+          reason: (ev && ev.reason) ? ev.reason : "",
+          wasClean: !!(ev && ev.wasClean)
+        });
+      };
+    } catch (err) {
+      self.transport = "xhr-poll-proxy";
+      self._connectXhrProxy();
+    }
+  };
+
+  AegisWebSocketProxy.prototype._httpUrl = function () {
+    return this.url.replace(/^wss:/i, "https:").replace(/^ws:/i, "http:");
+  };
+
+  AegisWebSocketProxy.prototype._connectXhrProxy = function () {
+    var self = this;
+    var httpUrl = self._httpUrl();
+    var opened = false;
+
+    function pollOnce() {
+      if (self._closed) { return; }
+      var xhr = createXhr();
+      if (!xhr) {
+        self.readyState = AegisWebSocketProxy.CLOSED;
+        self._closed = true;
+        self._emit("error", { type: "error", message: "XMLHttpRequest unavailable" });
+        self._emit("close", { type: "close", code: 1006, reason: "no-xhr", wasClean: false });
+        return;
+      }
+      self._activeXhr = xhr;
+      try {
+        var sep = httpUrl.indexOf("?") === -1 ? "?" : "&";
+        xhr.open("GET", httpUrl + sep + "_aegis_ts=" + Date.now(), true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4 || self._closed) { return; }
+          if (xhr.status >= 200 && xhr.status < 300) {
+            if (!opened) {
+              opened = true;
+              self.readyState = AegisWebSocketProxy.OPEN;
+              self._flushQueue();
+              self._emit("open", { type: "open" });
+            }
+            if (xhr.responseText) {
+              self._emit("message", { type: "message", data: xhr.responseText });
+            }
+            self._pollTimer = global.setTimeout(pollOnce, 3000);
+          } else {
+            self.readyState = AegisWebSocketProxy.CLOSED;
+            self._closed = true;
+            self._emit("error", { type: "error", status: xhr.status });
+            self._emit("close", { type: "close", code: 1006, reason: "http-" + xhr.status, wasClean: false });
+          }
+        };
+        xhr.send(null);
+      } catch (e) {
+        self.readyState = AegisWebSocketProxy.CLOSED;
+        self._closed = true;
+        self._emit("error", { type: "error", message: String(e) });
+        self._emit("close", { type: "close", code: 1006, reason: "xhr-exception", wasClean: false });
+      }
+    }
+
+    self._pollTimer = global.setTimeout(pollOnce, 20);
+  };
+
+  AegisWebSocketProxy.prototype._dispatchSend = function (data) {
+    if (this._native) {
+      try { this._native.send(data); } catch (e) {}
+      return;
+    }
+    var xhr = createXhr();
+    if (!xhr) { return; }
+    try {
+      xhr.open("POST", this._httpUrl(), true);
+      if (xhr.setRequestHeader) {
+        xhr.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+      }
+      xhr.send(typeof data === "string" ? data : JSON.stringify(data));
+    } catch (e2) {}
+  };
+
+  AegisWebSocketProxy.prototype.send = function (data) {
+    if (this._closed || this.readyState === AegisWebSocketProxy.CLOSING || this.readyState === AegisWebSocketProxy.CLOSED) {
+      return;
+    }
+    if (this.readyState === AegisWebSocketProxy.CONNECTING) {
+      this._sendQueue.push(data);
+      return;
+    }
+    this._dispatchSend(data);
+  };
+
+  AegisWebSocketProxy.prototype.close = function (code, reason) {
+    if (this._closed) { return; }
+    this._closed = true;
+    this.readyState = AegisWebSocketProxy.CLOSING;
+    if (this._pollTimer) { global.clearTimeout(this._pollTimer); this._pollTimer = null; }
+    if (this._activeXhr) {
+      try { this._activeXhr.abort(); } catch (e) {}
+      this._activeXhr = null;
+    }
+    if (this._native) {
+      try {
+        if (typeof code === "number" && typeof reason === "string") {
+          this._native.close(code, reason);
+        } else if (typeof code === "number") {
+          this._native.close(code);
+        } else {
+          this._native.close();
+        }
+      } catch (e2) {
+        try { this._native.close(); } catch (e3) {}
+      }
+      this._native = null;
+    }
+    this.readyState = AegisWebSocketProxy.CLOSED;
+    this._emit("close", { type: "close", code: code || 1000, reason: reason || "", wasClean: true });
+  };
+
+  if (typeof global.WebSocket === "undefined") {
+    global.WebSocket = AegisWebSocketProxy;
+  }
+
+  global.__aegisPolyfill = {
+    version: "1.0.0-panasonic-tv",
+    applied: applied,
+    wsTransport: detectedWsTransport,
+    NativeWebSocket: NativeWS,
+    WebSocketProxy: AegisWebSocketProxy,
+    createWebSocket: function (url, protocols) {
+      return new AegisWebSocketProxy(url, protocols);
+    },
+    dom: domProxy
+  };
+})(window, document);
+</script>
+
+<script type="text/javascript">
+(function () {
+  var POLY = window.__aegisPolyfill;
+  var DOM = POLY.dom;
+  var snapshot = {
+    activeChannel: 1,
+    epoch0Hash: "authoritative-epoch0",
+    epoch0ObjectCount: 21,
+    vts46To48Pass: 43,
+    vts46To48Total: 43,
+    vts01To45Pass: 41,
+    vts01To45Total: 41,
+    sovereignMountPath: "/obj/aegis",
+    mountedVTablesCount: 52,
+    piumartaEpoch: 2,
+    activeSdlcPhase: "P2 · Implement (Gate 3)",
+    s3BucketDisplay: "aegis-sovereign-seed-eu-north-1",
+    s3Region: "eu-north-1",
+    copilotRole: "Architect",
+    copilotModel: "Gemini 2.5 Flash",
+    copilotThreads: 3,
+    timestampIso: "GITHUB PAGES",
+    kanban: { backlog: 1, inProgress: 2, review: 2, done: 1 },
+    monorepoPackages: [
+      "@aegis/app", "@aegis/kernel", "@aegis/metacompiler", "@aegis/boot",
+      "@aegis/persistence", "@aegis/governance", "@aegis/workflows", "@aegis/copilot",
+      "@aegis/runtime", "@aegis/workbench-ui", "@aegis/studio-ui", "@aegis/workshop-ui"
+    ],
+    channels: [
+      { channel: 1, routeId: "overview", title: "Command Overview", category: "1 · Overview & AI", summary: "Executive health across M3->M0 x L1->L3 x T1->T3, 84 sealed VTS assertions, and hybrid eu-north-1 cloud/edge blueprint." },
+      { channel: 2, routeId: "copilot", title: "AI Copilot", category: "1 · Overview & AI", summary: "Firebase AI Logic Gemini Copilot with 8 live kernel/SDLC tools and 4h TTL context cache." },
+      { channel: 3, routeId: "workflow-studio", title: "Workflow Studio", category: "2 · Build & Delivery", summary: "Unified workflow hub: Mastra DAGs, P0..P5 SDLC feature instances, and BPMN + Maude formal verification." },
+      { channel: 4, routeId: "delivery-specs", title: "Delivery & Specs", category: "2 · Build & Delivery", summary: "WIP-limited Kanban board, 36 Low-Level Designs & 39 ADRs, and interactive ISO/IEC/IEEE Spec Gap Matrix." },
+      { channel: 5, routeId: "kernel-control", title: "Kernel & Clean-Room", category: "3 · Kernel & Infra", summary: "Agentic Control Plane for Piumarta meta-circular vtables paired with Clean-Room & Freddie 4-state ternary slots." },
+      { channel: 6, routeId: "os-runtime", title: "OS & Runtime Host", category: "3 · Kernel & Infra", summary: "Turnkey LFS 12.4 Sovereign OS Appliance (<=80MB UKI, Ed25519 boot) and Thin-Host Wayland multi-VM multiplexer." },
+      { channel: 7, routeId: "storage-mesh", title: "Storage & Mesh", category: "3 · Kernel & Infra", summary: "Write-through eu-north-1 S3 + IPFS CAS vault and zero-IP Tor Onion v3 Kademlia peer gossip mesh." },
+      { channel: 8, routeId: "quality-security", title: "Quality & Security", category: "4 · Quality & Plugins", summary: "Quality Gate & AST Mutation Simulator (>=85% kill threshold) plus zero-egress Token Leak & 4h Cache Audit." },
+      { channel: 9, routeId: "ecosystem", title: "Plugins & Licensing", category: "4 · Quality & Plugins", summary: "@aegis-itsm/* Plugin Marketplace with live Piumarta VTable hot-swap / rollback and BYOC Ed25519 licence minting." }
+    ]
+  };
+
+  var DEFAULT_WS_ENDPOINT = "wss://stream.aegis-kernel.example/v1/telemetry";
+  var MOBILE_REMOTE_WS_ENDPOINT = "wss://your-internal-aegis-stream.com";
+  var activeChannel = 1;
+  var autoCycle = false;
+  var cycleTimer = null;
+  var transitionTimer = null;
+  var activeSocket = null;
+  var reconnectTimer = null;
+  var reconnectDelayMs = 2000;
+  var simStreamTimer = null;
+  var simFrameCount = 0;
+  var wsHealthState = "Simulated";
+  var wsHealthDetail = "";
+
+  function setPanelsSwitching(switching) {
+    var panels = DOM.byClass("panel");
+    for (var i = 0; i < panels.length; i++) {
+      if (switching) {
+        DOM.addClass(panels[i], "panel-switching");
+      } else {
+        DOM.removeClass(panels[i], "panel-switching");
+      }
+    }
+    return panels;
+  }
+
+  function byId(id) { return DOM.byId(id); }
+  function pad2(n) { return n < 10 ? "0" + n : "" + n; }
+  function escHtml(s) {
+    var str = (s === null || typeof s === "undefined") ? "" : "" + s;
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function setText(id, text) {
+    DOM.setText(id, text);
+  }
+  function getQueryParam(name) {
+    var search = (window.location && window.location.search) ? window.location.search.substring(1) : "";
+    if (!search) { return null; }
+    var pairs = search.split("&");
+    for (var i = 0; i < pairs.length; i++) {
+      var kv = pairs[i].split("=");
+      if (kv[0] === name && kv.length > 1) {
+        try { return decodeURIComponent(kv.slice(1).join("=")); } catch (e) { return kv[1]; }
+      }
+    }
+    return null;
+  }
+  function findChannel(chNum) {
+    var list = snapshot.channels || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].channel === chNum) { return list[i]; }
+    }
+    return list[0];
+  }
+
+  function statusSvg(kind) {
+    if (kind === "ok") {
+      return '<svg viewBox="0 0 18 18" width="18" height="18"><circle cx="9" cy="9" r="7.5" fill="#064e3b" stroke="#34d399" stroke-width="1.8"/><path d="M5.5 9.2 L8 11.7 L12.8 6.5" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+    if (kind === "warn") {
+      return '<svg viewBox="0 0 18 18" width="18" height="18"><polygon points="9,2 17,16 1,16" fill="#422006" stroke="#fbbf24" stroke-width="1.8" stroke-linejoin="round"/><rect x="8.1" y="6.8" width="1.8" height="4.8" fill="#fbbf24"/><rect x="8.1" y="12.6" width="1.8" height="1.8" fill="#fbbf24"/></svg>';
+    }
+    if (kind === "err") {
+      return '<svg viewBox="0 0 18 18" width="18" height="18"><circle cx="9" cy="9" r="7.5" fill="#450a0a" stroke="#f87171" stroke-width="1.8"/><path d="M6 6 L12 12 M12 6 L6 12" fill="none" stroke="#f87171" stroke-width="2.2" stroke-linecap="round"/></svg>';
+    }
+    if (kind === "info") {
+      return '<svg viewBox="0 0 18 18" width="18" height="18"><circle cx="9" cy="9" r="7" fill="#082f49" stroke="#38bdf8" stroke-width="2"/><circle cx="9" cy="9" r="3" fill="#38bdf8"/></svg>';
+    }
+    return '<svg viewBox="0 0 18 18" width="18" height="18"><circle cx="9" cy="9" r="7" fill="none" stroke="#94a3b8" stroke-width="2"/><circle cx="9" cy="9" r="2.5" fill="#94a3b8"/></svg>';
+  }
+
+  function setRowStatus(iconId, valId, kind, valClassOverride) {
+    DOM.setHtml(iconId, statusSvg(kind));
+    var val = byId(valId);
+    if (val) {
+      var cls = valClassOverride;
+      if (!cls) {
+        if (kind === "ok") { cls = "ok"; }
+        else if (kind === "warn") { cls = "warn"; }
+        else if (kind === "err") { cls = "err"; }
+        else if (kind === "info") { cls = "accent"; }
+        else { cls = ""; }
+      }
+      val.className = cls ? ("kv-val " + cls) : "kv-val";
+    }
+  }
+
+  function classifySdlcPhase(phase) {
+    var s = (phase || "").toUpperCase();
+    if (s.indexOf("P5") === 0 || s.indexOf("OK") !== -1 || s.indexOf("RELEASE") !== -1) {
+      return "ok";
+    }
+    if (s.indexOf("P0") === 0 || s.indexOf("P1") === 0 || s.indexOf("P2") === 0 || s.indexOf("WARN") !== -1) {
+      return "warn";
+    }
+    if (s.indexOf("FAIL") !== -1 || s.indexOf("ERR") !== -1 || s.indexOf("BLOCK") !== -1) {
+      return "err";
+    }
+    return "info";
+  }
+
+  function renderWsHealth() {
+    var kind = "info";
+    if (wsHealthState === "Connected") {
+      kind = "ok";
+    } else if (wsHealthState === "Reconnecting") {
+      kind = "warn";
+    } else {
+      kind = "info";
+    }
+    var label = wsHealthDetail ? (wsHealthState + " (" + wsHealthDetail + ")") : wsHealthState;
+    setText("tel-ws", label);
+    setRowStatus("ico-tel-ws", "tel-ws", kind);
+  }
+
+  function setWsHealthState(stateName, detail) {
+    wsHealthState = stateName;
+    wsHealthDetail = detail || "";
+    renderWsHealth();
+  }
+
+  function render() {
+    var ch = findChannel(activeChannel);
+    setText("spot-title", "CH " + pad2(ch.channel) + " · " + ch.title);
+    setText("spot-cat", (ch.category || "").toUpperCase() + " · route://" + ch.routeId);
+    setText("spot-desc", ch.summary || "");
+
+    var vts46Ok = (snapshot.vts46To48Total > 0 && snapshot.vts46To48Pass >= snapshot.vts46To48Total);
+    var vts01Ok = (snapshot.vts01To45Total > 0 && snapshot.vts01To45Pass >= snapshot.vts01To45Total);
+    var vfsOk = (snapshot.mountedVTablesCount > 0);
+    var epoch0Ok = (snapshot.epoch0ObjectCount >= 21);
+    var sdlcStatus = classifySdlcPhase(snapshot.activeSdlcPhase);
+    var s3Str = (snapshot.s3BucketDisplay || "").toLowerCase();
+    var s3Status = (!s3Str || s3Str.indexOf("unconfigured") !== -1 || s3Str.indexOf("offline") !== -1) ? "warn" : "ok";
+    var copilotStatus = (snapshot.copilotThreads > 0) ? "info" : "neutral";
+
+    setText("tel-hash", snapshot.epoch0Hash + " (" + snapshot.epoch0ObjectCount + " objs)");
+    setRowStatus("ico-tel-hash", "tel-hash", epoch0Ok ? "ok" : "warn");
+
+    setText("tel-vts46", snapshot.vts46To48Pass + "/" + snapshot.vts46To48Total + (vts46Ok ? " PASS" : " FAIL"));
+    setRowStatus("ico-tel-vts46", "tel-vts46", vts46Ok ? "ok" : "err");
+
+    setText("tel-vts01", snapshot.vts01To45Pass + "/" + snapshot.vts01To45Total + (vts01Ok ? " PASS" : " FAIL"));
+    setRowStatus("ico-tel-vts01", "tel-vts01", vts01Ok ? "ok" : "err");
+
+    setText("tel-vfs", snapshot.sovereignMountPath + " (" + snapshot.mountedVTablesCount + " vts)");
+    setRowStatus("ico-tel-vfs", "tel-vfs", vfsOk ? "ok" : "err");
+
+    setText("tel-epoch", "#" + (snapshot.piumartaEpoch || 1));
+    setRowStatus("ico-tel-epoch", "tel-epoch", "info");
+
+    setText("tel-sdlc", snapshot.activeSdlcPhase || "");
+    setRowStatus("ico-tel-sdlc", "tel-sdlc", sdlcStatus);
+
+    setText("tel-s3", snapshot.s3BucketDisplay + " [" + snapshot.s3Region + "]");
+    setRowStatus("ico-tel-s3", "tel-s3", s3Status, s3Status === "ok" ? "accent" : "warn");
+
+    setText("tel-copilot", snapshot.copilotRole + " · " + snapshot.copilotModel + " (" + snapshot.copilotThreads + " thr)");
+    setRowStatus("ico-tel-copilot", "tel-copilot", copilotStatus);
+
+    renderWsHealth();
+
+    var fleetPeers = (typeof snapshot.federatedPeerCount === "number") ? snapshot.federatedPeerCount : 0;
+    var hwBacking = snapshot.hardwareAttestationBacking || "KS TEE";
+    var pendingAppr = (typeof snapshot.pendingBpmnApprovals === "number") ? snapshot.pendingBpmnApprovals : 0;
+    var fleetLabel = fleetPeers + " peers · " + hwBacking + " · " + pendingAppr + " pending";
+    var fleetStatus = pendingAppr > 0 ? "warn" : "ok";
+    setText("tel-fleet", fleetLabel);
+    setRowStatus("ico-tel-fleet", "tel-fleet", fleetStatus);
+
+    setText("badge-clock", snapshot.timestampIso || "9 HUBS");
+    setText("badge-cycle", "AUTO-CYCLE: " + (autoCycle ? "ON (10s)" : "OFF"));
+
+    if (snapshot.kanban) {
+      setText("kb-backlog", "" + snapshot.kanban.backlog);
+      setRowStatus("ico-kb-backlog", "kb-backlog", "neutral");
+
+      setText("kb-progress", "" + snapshot.kanban.inProgress);
+      setRowStatus("ico-kb-progress", "kb-progress", snapshot.kanban.inProgress > 3 ? "warn" : "info");
+
+      setText("kb-review", "" + snapshot.kanban.review);
+      setRowStatus("ico-kb-review", "kb-review", snapshot.kanban.review >= 2 ? "warn" : "info");
+
+      setText("kb-done", "" + snapshot.kanban.done);
+      setRowStatus("ico-kb-done", "kb-done", "ok");
+    }
+
+    var pkgs = snapshot.monorepoPackages || [];
+    var pkgHtml = "";
+    for (var p = 0; p < pkgs.length; p++) {
+      pkgHtml += '<span class="pkg-chip">' + escHtml(pkgs[p]) + '</span>';
+    }
+    DOM.setHtml("pkg-list", pkgHtml);
+
+    var channels = snapshot.channels || [];
+    var windowStart = activeChannel - 2;
+    if (windowStart < 1) { windowStart = 1; }
+    var windowEnd = windowStart + 5;
+    if (windowEnd > channels.length) {
+      windowEnd = channels.length;
+      windowStart = Math.max(1, windowEnd - 5);
+    }
+    var stripHtml = "";
+    for (var i = 0; i < channels.length; i++) {
+      var item = channels[i];
+      if (item.channel >= windowStart && item.channel <= windowEnd) {
+        var cls = item.channel === activeChannel ? "ch-btn ch-btn-active" : "ch-btn";
+        stripHtml += '<span class="' + cls + '" onclick="window.__aegisSelectChannel(' + item.channel + ')">'
+          + pad2(item.channel) + ' ' + escHtml(item.title) + '</span>';
+      }
+    }
+    DOM.setHtml("channel-strip", stripHtml);
+  }
+
+  function selectChannel(chNum, fromRemote) {
+    var total = snapshot.channels.length;
+    if (chNum < 1) { chNum = total; }
+    if (chNum > total) { chNum = 1; }
+    if (chNum === activeChannel) {
+      render();
+      return;
+    }
+    activeChannel = chNum;
+    if (transitionTimer) {
+      clearTimeout(transitionTimer);
+      transitionTimer = null;
+    }
+    setPanelsSwitching(true);
+    transitionTimer = setTimeout(function () {
+      transitionTimer = null;
+      render();
+      DOM.raf(function () {
+        var panels = setPanelsSwitching(false);
+        if (panels.length > 0) { DOM.forceReflow(panels[0]); }
+      });
+    }, 140);
+    if (!fromRemote) {
+      sendSocketEvent({ type: "channel.select", channel: chNum });
+    }
+  }
+  window.__aegisSelectChannel = function (ch) { selectChannel(ch, false); };
+  window.__aegisStepChannel = function (delta) { selectChannel(activeChannel + delta, false); };
+
+  function setAutoCycleState(enabled, fromRemote) {
+    autoCycle = !!enabled;
+    if (cycleTimer) { clearInterval(cycleTimer); cycleTimer = null; }
+    if (autoCycle) {
+      cycleTimer = setInterval(function () { selectChannel(activeChannel + 1, false); }, 10000);
+    }
+    render();
+    if (!fromRemote) {
+      sendSocketEvent({ type: "autocycle.toggle", enabled: autoCycle });
+    }
+  }
+
+  function toggleAutoCycle() {
+    setAutoCycleState(!autoCycle, false);
+  }
+  window.__aegisToggleAutoCycle = toggleAutoCycle;
+
+  function nowClockStr() {
+    var d = new Date();
+    return pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+  }
+
+  function sendSocketEvent(payload) {
+    if (!activeSocket || activeSocket.readyState !== 1) { return; }
+    try {
+      activeSocket.send(JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  function applyTelemetryFrame(frame, sourceLabel) {
+    if (!frame) { return; }
+    if (frame.epoch0Hash) { snapshot.epoch0Hash = frame.epoch0Hash; }
+    if (typeof frame.epoch0ObjectCount === "number") { snapshot.epoch0ObjectCount = frame.epoch0ObjectCount; }
+    if (typeof frame.vts46To48Pass === "number") { snapshot.vts46To48Pass = frame.vts46To48Pass; }
+    if (typeof frame.vts46To48Total === "number") { snapshot.vts46To48Total = frame.vts46To48Total; }
+    if (typeof frame.vts01To45Pass === "number") { snapshot.vts01To45Pass = frame.vts01To45Pass; }
+    if (typeof frame.vts01To45Total === "number") { snapshot.vts01To45Total = frame.vts01To45Total; }
+    if (frame.sovereignMountPath) { snapshot.sovereignMountPath = frame.sovereignMountPath; }
+    if (typeof frame.mountedVTablesCount === "number") { snapshot.mountedVTablesCount = frame.mountedVTablesCount; }
+    if (typeof frame.piumartaEpoch === "number") { snapshot.piumartaEpoch = frame.piumartaEpoch; }
+    if (frame.activeSdlcPhase) { snapshot.activeSdlcPhase = frame.activeSdlcPhase; }
+    if (frame.s3BucketDisplay) { snapshot.s3BucketDisplay = frame.s3BucketDisplay; }
+    if (frame.s3Region) { snapshot.s3Region = frame.s3Region; }
+    if (frame.copilotRole) { snapshot.copilotRole = frame.copilotRole; }
+    if (frame.copilotModel) { snapshot.copilotModel = frame.copilotModel; }
+    if (typeof frame.copilotThreads === "number") { snapshot.copilotThreads = frame.copilotThreads; }
+    if (frame.kanban) { snapshot.kanban = frame.kanban; }
+    if (frame.monorepoPackages && frame.monorepoPackages.length) { snapshot.monorepoPackages = frame.monorepoPackages; }
+    if (frame.channels && frame.channels.length) { snapshot.channels = frame.channels; }
+    snapshot.timestampIso = frame.timestampIso || nowClockStr();
+
+    var statusMsg = sourceLabel + " · epoch #" + snapshot.piumartaEpoch + " · " + snapshot.timestampIso;
+    if (frame.eventNote) { statusMsg += " · " + frame.eventNote; }
+    setText("footer-status", statusMsg);
+
+    if (!autoCycle && typeof frame.activeChannel === "number" && frame.activeChannel !== activeChannel) {
+      selectChannel(frame.activeChannel, true);
+    } else {
+      render();
+    }
+  }
+
+  function onTelemetryMessage(rawData, sourceLabel) {
+    try {
+      var parsed = typeof rawData === "string" ? JSON.parse(rawData) : rawData;
+      if (parsed && parsed.type === "channel.select" && typeof parsed.channel === "number") {
+        setText("footer-status", "Mobile Remote -> CH " + pad2(parsed.channel));
+        selectChannel(parsed.channel, true);
+        return;
+      }
+      if (parsed && parsed.type === "autocycle.toggle" && typeof parsed.enabled === "boolean") {
+        setText("footer-status", "Mobile Remote -> Auto-Cycle " + (parsed.enabled ? "ON" : "OFF"));
+        setAutoCycleState(parsed.enabled, true);
+        return;
+      }
+      var payload = (parsed && parsed.payload) ? parsed.payload : parsed;
+      applyTelemetryFrame(payload, sourceLabel);
+    } catch (e) {}
+  }
+
+  function stopSimulatedKernelStream() {
+    if (simStreamTimer) {
+      clearInterval(simStreamTimer);
+      simStreamTimer = null;
+    }
+  }
+
+  function startSimulatedKernelStream(endpoint, isReconnectingFallback) {
+    stopSimulatedKernelStream();
+    var simPhases = [
+      "P2 · Implement (Gate 3)",
+      "P3 · Verify (Gate 3.5 Mutation 91.2%)",
+      "P4 · Maude Formal Proof (Gate 4)",
+      "P5 · Sovereign Release (dm-verity OK)"
+    ];
+    var simNotes = [
+      "ItsmCore_vt #execute OK (0.4ms)",
+      "SnowMigrator_vt v1.2.0 hot-swap verified",
+      "Freddie 4-state slot sweep: 0 leaks",
+      "S3 eu-north-1 CAS heartbeat synced",
+      "Tor v3 Kademlia gossip: 12 peers"
+    ];
+    if (!isReconnectingFallback) {
+      setWsHealthState("Simulated", "local stream");
+      setText("badge-mode", "WS SIMULATED STREAM");
+      setText("footer-status", "Simulated WS stream (" + endpoint + ") · live kernel ticks");
+    }
+
+    simStreamTimer = setInterval(function () {
+      simFrameCount += 1;
+      var nextEpoch = (snapshot.piumartaEpoch || 2) + 1;
+      var vtCount = 52 + (simFrameCount % 4);
+      var inProg = 1 + (simFrameCount % 3);
+      var doneCount = 1 + Math.floor(simFrameCount / 4);
+      var frameJson = JSON.stringify({
+        type: "kernel.telemetry",
+        payload: {
+          piumartaEpoch: nextEpoch,
+          mountedVTablesCount: vtCount,
+          activeSdlcPhase: simPhases[simFrameCount % simPhases.length],
+          kanban: {
+            backlog: 1,
+            inProgress: inProg,
+            review: (simFrameCount % 2) + 1,
+            done: doneCount
+          },
+          timestampIso: nowClockStr(),
+          eventNote: simNotes[simFrameCount % simNotes.length]
+        }
+      });
+      onTelemetryMessage(frameJson, "WS Sim (" + endpoint + ")");
+    }, 2500);
+  }
+
+  function connectTelemetrySocket(endpoint) {
+    var isPlaceholder = endpoint === DEFAULT_WS_ENDPOINT;
+    if (isPlaceholder) {
+      startSimulatedKernelStream(endpoint, false);
+      return;
+    }
+
+    setWsHealthState("Reconnecting", POLY.wsTransport);
+    setText("badge-mode", "WS RECONNECTING");
+    setText("footer-status", "Connecting WebSocket [" + POLY.wsTransport + "]: " + endpoint);
+    try {
+      var ws = POLY.createWebSocket(endpoint);
+      activeSocket = ws;
+
+      ws.onopen = function () {
+        reconnectDelayMs = 2000;
+        stopSimulatedKernelStream();
+        setWsHealthState("Connected", ws.transport);
+        setText("badge-mode", "WS LIVE STREAM");
+        setText("footer-status", "WebSocket connected [" + ws.transport + "] (" + endpoint + ")");
+        sendSocketEvent({ type: "hello", client: "aegis-tv-wallboard", channel: activeChannel });
+      };
+
+      ws.onmessage = function (evt) {
+        if (evt && evt.data) {
+          onTelemetryMessage(evt.data, "WS Live");
+        }
+      };
+
+      ws.onerror = function () {
+        setWsHealthState("Reconnecting", Math.round(reconnectDelayMs / 1000) + "s · " + ws.transport);
+        setText("badge-mode", "WS RECONNECTING");
+        setText("footer-status", "WebSocket [" + ws.transport + "] unreachable — running simulated kernel stream while retrying...");
+        if (!simStreamTimer) {
+          startSimulatedKernelStream(endpoint, true);
+        }
+      };
+
+      ws.onclose = function () {
+        if (activeSocket === ws) { activeSocket = null; }
+        var retrySec = Math.round(reconnectDelayMs / 1000);
+        setWsHealthState("Reconnecting", "retry " + retrySec + "s · " + ws.transport);
+        setText("badge-mode", "WS RECONNECTING");
+        if (!simStreamTimer) {
+          startSimulatedKernelStream(endpoint, true);
+        }
+        if (reconnectTimer) { clearTimeout(reconnectTimer); }
+        reconnectTimer = setTimeout(function () {
+          reconnectDelayMs = Math.min(15000, reconnectDelayMs * 2);
+          connectTelemetrySocket(endpoint);
+        }, reconnectDelayMs);
+      };
+    } catch (e) {
+      startSimulatedKernelStream(endpoint, false);
+    }
+  }
+
+  function handleKey(e) {
+    var code = e.keyCode || e.which;
+    if (code === 37 || code === 219 || code === 33 || code === 428 || code === 403) {
+      selectChannel(activeChannel - 1);
+      e.preventDefault();
+      return false;
+    } else if (code === 39 || code === 221 || code === 34 || code === 427 || code === 404) {
+      selectChannel(activeChannel + 1);
+      e.preventDefault();
+      return false;
+    } else if (code === 13 || code === 32 || code === 405) {
+      toggleAutoCycle();
+      e.preventDefault();
+      return false;
+    } else if (code >= 49 && code <= 57) {
+      selectChannel(code - 48);
+      e.preventDefault();
+      return false;
+    }
+    return true;
+  }
+
+  DOM.on(document, "keydown", handleKey, false);
+
+  /* ---- Pure ES5 ISO/IEC 18004 QR Code Generator (Byte Mode, ECC L, V1..V10) ---- */
+  var QR_GF_EXP = [];
+  var QR_GF_LOG = [];
+  (function () {
+    var x = 1;
+    for (var i = 0; i < 255; i++) {
+      QR_GF_EXP[i] = x;
+      QR_GF_LOG[x] = i;
+      x = x * 2;
+      if (x >= 256) { x = x ^ 0x11D; }
+    }
+    QR_GF_EXP[255] = 1;
+  })();
+
+  function qrGfMul(a, b) {
+    if (a === 0 || b === 0) { return 0; }
+    return QR_GF_EXP[(QR_GF_LOG[a] + QR_GF_LOG[b]) % 255];
+  }
+
+  function qrRsGenerator(ecLen) {
+    var poly = [1];
+    for (var i = 0; i < ecLen; i++) {
+      var next = [];
+      for (var k = 0; k < poly.length + 1; k++) { next[k] = 0; }
+      var root = QR_GF_EXP[i];
+      for (var j = 0; j < poly.length; j++) {
+        next[j] = next[j] ^ poly[j];
+        next[j + 1] = next[j + 1] ^ qrGfMul(poly[j], root);
+      }
+      poly = next;
+    }
+    return poly;
+  }
+
+  function qrRsCompute(data, ecLen) {
+    var gen = qrRsGenerator(ecLen);
+    var rem = [];
+    for (var i = 0; i < ecLen; i++) { rem[i] = 0; }
+    for (var d = 0; d < data.length; d++) {
+      var factor = data[d] ^ rem[0];
+      for (var k = 0; k < ecLen - 1; k++) { rem[k] = rem[k + 1]; }
+      rem[ecLen - 1] = 0;
+      for (var j = 0; j < ecLen; j++) {
+        rem[j] = rem[j] ^ qrGfMul(gen[j + 1], factor);
+      }
+    }
+    return rem;
+  }
+
+  // [version, totalDataCw, ecPerBlock, g1Blocks, g1DataCw, g2Blocks, g2DataCw, alignCoords]
+  var QR_V_SPECS = [
+    [1, 19, 7, 1, 19, 0, 0, []],
+    [2, 34, 10, 1, 34, 0, 0, [6, 18]],
+    [3, 55, 15, 1, 55, 0, 0, [6, 22]],
+    [4, 80, 20, 1, 80, 0, 0, [6, 26]],
+    [5, 108, 26, 1, 108, 0, 0, [6, 30]],
+    [6, 136, 18, 2, 68, 0, 0, [6, 34]],
+    [7, 156, 20, 2, 78, 0, 0, [6, 22, 38]],
+    [8, 194, 24, 2, 97, 0, 0, [6, 24, 42]],
+    [9, 232, 30, 2, 116, 0, 0, [6, 26, 46]],
+    [10, 274, 18, 2, 68, 2, 69, [6, 28, 50]]
+  ];
+
+  function qrUtf8Bytes(str) {
+    var encoded = str;
+    try { encoded = unescape(encodeURIComponent(str)); } catch (e) {}
+    var out = [];
+    for (var i = 0; i < encoded.length; i++) {
+      out.push(encoded.charCodeAt(i) & 0xFF);
+    }
+    return out;
+  }
+
+  function qrDrawFormatBits(modules, isFunc, size, mask) {
+    var data = (1 << 3) | mask; // ECC Level L = 01
+    var rem = data;
+    for (var i = 0; i < 10; i++) {
+      rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+    }
+    var bits = ((data << 10) | rem) ^ 0x5412;
+    for (var b = 0; b <= 5; b++) {
+      isFunc[b][8] = true;
+      modules[b][8] = (bits >>> b) & 1;
+    }
+    isFunc[7][8] = true; modules[7][8] = (bits >>> 6) & 1;
+    isFunc[8][8] = true; modules[8][8] = (bits >>> 7) & 1;
+    isFunc[8][7] = true; modules[8][7] = (bits >>> 8) & 1;
+    for (var c = 9; c < 15; c++) {
+      isFunc[8][14 - c] = true;
+      modules[8][14 - c] = (bits >>> c) & 1;
+    }
+    for (var k = 0; k < 8; k++) {
+      isFunc[8][size - 1 - k] = true;
+      modules[8][size - 1 - k] = (bits >>> k) & 1;
+    }
+    for (var m = 8; m < 15; m++) {
+      isFunc[size - 15 + m][8] = true;
+      modules[size - 15 + m][8] = (bits >>> m) & 1;
+    }
+    isFunc[size - 8][8] = true;
+    modules[size - 8][8] = 1;
+  }
+
+  function qrMaskMatch(mask, r, c) {
+    if (mask === 0) { return (r + c) % 2 === 0; }
+    if (mask === 1) { return r % 2 === 0; }
+    if (mask === 2) { return c % 3 === 0; }
+    if (mask === 3) { return (r + c) % 3 === 0; }
+    if (mask === 4) { return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0; }
+    if (mask === 5) { return ((r * c) % 2) + ((r * c) % 3) === 0; }
+    if (mask === 6) { return (((r * c) % 2) + ((r * c) % 3)) % 2 === 0; }
+    return (((r + c) % 2) + ((r * c) % 3)) % 2 === 0;
+  }
+
+  function qrScorePenalty(modules, size) {
+    var score = 0;
+    var r, c, run, prev, dark = 0;
+    for (r = 0; r < size; r++) {
+      run = 1; prev = modules[r][0];
+      for (c = 1; c < size; c++) {
+        if (modules[r][c] === prev) { run++; }
+        else { if (run >= 5) { score += 3 + (run - 5); } run = 1; prev = modules[r][c]; }
+      }
+      if (run >= 5) { score += 3 + (run - 5); }
+    }
+    for (c = 0; c < size; c++) {
+      run = 1; prev = modules[0][c];
+      for (r = 1; r < size; r++) {
+        if (modules[r][c] === prev) { run++; }
+        else { if (run >= 5) { score += 3 + (run - 5); } run = 1; prev = modules[r][c]; }
+      }
+      if (run >= 5) { score += 3 + (run - 5); }
+    }
+    for (r = 0; r < size - 1; r++) {
+      for (c = 0; c < size - 1; c++) {
+        var v = modules[r][c];
+        if (v === modules[r][c + 1] && v === modules[r + 1][c] && v === modules[r + 1][c + 1]) {
+          score += 3;
+        }
+      }
+    }
+    for (r = 0; r < size; r++) {
+      for (c = 0; c < size; c++) { if (modules[r][c]) { dark++; } }
+    }
+    var ratio = Math.abs(Math.floor((dark * 100) / (size * size)) - 50);
+    score += Math.floor(ratio / 5) * 10;
+    return score;
+  }
+
+  function generateQrSvg(text) {
+    var bytes = qrUtf8Bytes(text);
+    var spec = null;
+    for (var sIdx = 0; sIdx < QR_V_SPECS.length; sIdx++) {
+      var cand = QR_V_SPECS[sIdx];
+      var ccBitsCand = cand[0] <= 9 ? 8 : 16;
+      var maxBytes = Math.floor((cand[1] * 8 - 4 - ccBitsCand) / 8);
+      if (bytes.length <= maxBytes) { spec = cand; break; }
+    }
+    if (!spec) { spec = QR_V_SPECS[QR_V_SPECS.length - 1]; bytes = bytes.slice(0, 271); }
+
+    var ver = spec[0];
+    var totalDataCw = spec[1];
+    var ecPerBlock = spec[2];
+    var g1Blocks = spec[3];
+    var g1DataCw = spec[4];
+    var g2Blocks = spec[5];
+    var g2DataCw = spec[6];
+    var alignCoords = spec[7];
+    var ccBits = ver <= 9 ? 8 : 16;
+    var size = 17 + ver * 4;
+
+    var bits = [];
+    function pushBits(val, len) {
+      for (var i = len - 1; i >= 0; i--) { bits.push((val >>> i) & 1); }
+    }
+    pushBits(4, 4);
+    pushBits(bytes.length, ccBits);
+    for (var bi = 0; bi < bytes.length; bi++) { pushBits(bytes[bi], 8); }
+    var term = Math.min(4, totalDataCw * 8 - bits.length);
+    for (var ti = 0; ti < term; ti++) { bits.push(0); }
+    while (bits.length % 8 !== 0) { bits.push(0); }
+
+    var dataCw = [];
+    for (var idx = 0; idx < bits.length; idx += 8) {
+      var bVal = 0;
+      for (var k = 0; k < 8; k++) { bVal = (bVal << 1) | bits[idx + k]; }
+      dataCw.push(bVal);
+    }
+    var padToggle = 0;
+    while (dataCw.length < totalDataCw) {
+      dataCw.push(padToggle === 0 ? 0xEC : 0x11);
+      padToggle = padToggle ^ 1;
+    }
+
+    var blocks = [];
+    var ecBlocks = [];
+    var offset = 0;
+    var bNum;
+    for (bNum = 0; bNum < g1Blocks; bNum++) {
+      var b1 = dataCw.slice(offset, offset + g1DataCw);
+      offset += g1DataCw;
+      blocks.push(b1);
+      ecBlocks.push(qrRsCompute(b1, ecPerBlock));
+    }
+    for (bNum = 0; bNum < g2Blocks; bNum++) {
+      var b2 = dataCw.slice(offset, offset + g2DataCw);
+      offset += g2DataCw;
+      blocks.push(b2);
+      ecBlocks.push(qrRsCompute(b2, ecPerBlock));
+    }
+
+    var allCw = [];
+    var maxDataLen = Math.max(g1DataCw, g2DataCw);
+    for (var di = 0; di < maxDataLen; di++) {
+      for (bNum = 0; bNum < blocks.length; bNum++) {
+        if (di < blocks[bNum].length) { allCw.push(blocks[bNum][di]); }
+      }
+    }
+    for (var ei = 0; ei < ecPerBlock; ei++) {
+      for (bNum = 0; bNum < ecBlocks.length; bNum++) {
+        allCw.push(ecBlocks[bNum][ei]);
+      }
+    }
+
+    var modules = [];
+    var isFunc = [];
+    var r, c;
+    for (r = 0; r < size; r++) {
+      modules[r] = [];
+      isFunc[r] = [];
+      for (c = 0; c < size; c++) { modules[r][c] = 0; isFunc[r][c] = false; }
+    }
+
+    var finders = [[0, 0], [0, size - 7], [size - 7, 0]];
+    for (var f = 0; f < finders.length; f++) {
+      var fr = finders[f][0], fc = finders[f][1];
+      for (var dr = -1; dr <= 7; dr++) {
+        for (var dc = -1; dc <= 7; dc++) {
+          var rr = fr + dr, cc = fc + dc;
+          if (rr >= 0 && rr < size && cc >= 0 && cc < size) {
+            isFunc[rr][cc] = true;
+            var dark = (dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6) &&
+              (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+            modules[rr][cc] = dark ? 1 : 0;
+          }
+        }
+      }
+    }
+
+    for (var t = 8; t < size - 8; t++) {
+      isFunc[6][t] = true; modules[6][t] = (t % 2 === 0) ? 1 : 0;
+      isFunc[t][6] = true; modules[t][6] = (t % 2 === 0) ? 1 : 0;
+    }
+
+    if (alignCoords.length > 0) {
+      var lastCoord = alignCoords[alignCoords.length - 1];
+      for (var ar = 0; ar < alignCoords.length; ar++) {
+        for (var ac = 0; ac < alignCoords.length; ac++) {
+          var cr = alignCoords[ar], cc2 = alignCoords[ac];
+          if ((cr === 6 && cc2 === 6) || (cr === 6 && cc2 === lastCoord) || (cr === lastCoord && cc2 === 6)) {
+            continue;
+          }
+          for (var adr = -2; adr <= 2; adr++) {
+            for (var adc = -2; adc <= 2; adc++) {
+              isFunc[cr + adr][cc2 + adc] = true;
+              modules[cr + adr][cc2 + adc] = (Math.max(Math.abs(adr), Math.abs(adc)) !== 1) ? 1 : 0;
+            }
+          }
+        }
+      }
+    }
+
+    if (ver >= 7) {
+      var vRem = ver;
+      for (var vi = 0; vi < 12; vi++) {
+        vRem = (vRem << 1) ^ ((vRem >>> 11) * 0x1F25);
+      }
+      var vBits = (ver << 12) | vRem;
+      for (var vk = 0; vk < 18; vk++) {
+        var vb = (vBits >>> vk) & 1;
+        var va = size - 11 + (vk % 3);
+        var vbPos = Math.floor(vk / 3);
+        isFunc[vbPos][va] = true; modules[vbPos][va] = vb;
+        isFunc[va][vbPos] = true; modules[va][vbPos] = vb;
+      }
+    }
+
+    qrDrawFormatBits(modules, isFunc, size, 0);
+
+    var bitIdx = 0;
+    var totalBits = allCw.length * 8;
+    var dir = -1;
+    var col = size - 1;
+    while (col > 0) {
+      if (col === 6) { col -= 1; }
+      for (var step = 0; step < size; step++) {
+        var row = dir === -1 ? (size - 1 - step) : step;
+        for (var dx = 0; dx < 2; dx++) {
+          var cx = col - dx;
+          if (!isFunc[row][cx]) {
+            var bitVal = 0;
+            if (bitIdx < totalBits) {
+              bitVal = (allCw[bitIdx >>> 3] >>> (7 - (bitIdx & 7))) & 1;
+              bitIdx++;
+            }
+            modules[row][cx] = bitVal;
+          }
+        }
+      }
+      dir = -dir;
+      col -= 2;
+    }
+
+    var bestMask = 0;
+    var bestScore = 99999999;
+    var trial = [];
+    for (r = 0; r < size; r++) { trial[r] = []; }
+    for (var mIdx = 0; mIdx < 8; mIdx++) {
+      for (r = 0; r < size; r++) {
+        for (c = 0; c < size; c++) {
+          var vMod = modules[r][c];
+          if (!isFunc[r][c] && qrMaskMatch(mIdx, r, c)) { vMod = vMod ^ 1; }
+          trial[r][c] = vMod;
+        }
+      }
+      qrDrawFormatBits(trial, isFunc, size, mIdx);
+      var sc = qrScorePenalty(trial, size);
+      if (sc < bestScore) { bestScore = sc; bestMask = mIdx; }
+    }
+
+    for (r = 0; r < size; r++) {
+      for (c = 0; c < size; c++) {
+        if (!isFunc[r][c] && qrMaskMatch(bestMask, r, c)) {
+          modules[r][c] = modules[r][c] ^ 1;
+        }
+      }
+    }
+    qrDrawFormatBits(modules, isFunc, size, bestMask);
+
+    var quiet = 4;
+    var viewSize = size + quiet * 2;
+    var pathParts = [];
+    for (r = 0; r < size; r++) {
+      for (c = 0; c < size; c++) {
+        if (modules[r][c]) {
+          pathParts.push("M" + (c + quiet) + "," + (r + quiet) + "h1v1h-1z");
+        }
+      }
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + viewSize + ' ' + viewSize + '" width="128" height="128" shape-rendering="crispEdges">'
+      + '<rect width="' + viewSize + '" height="' + viewSize + '" fill="#ffffff"/>'
+      + '<path fill="#090d12" d="' + pathParts.join("") + '"/>'
+      + '</svg>';
+  }
+
+  function buildMobileRemoteUrl() {
+    var base = "";
+    if (window.location && window.location.protocol && window.location.protocol.indexOf("http") === 0) {
+      base = window.location.protocol + "//" + window.location.host + window.location.pathname;
+    } else if (window.location && window.location.href) {
+      base = window.location.href.split("?")[0].split("#")[0];
+    } else {
+      base = "https://aegis-wallboard.local/";
+    }
+    return base + "?ws=" + MOBILE_REMOTE_WS_ENDPOINT;
+  }
+
+  function renderMobileRemoteQr() {
+    var remoteUrl = buildMobileRemoteUrl();
+    DOM.setHtml("qr-svg-wrap", generateQrSvg(remoteUrl));
+    var link = byId("qr-link");
+    if (link) {
+      link.href = remoteUrl;
+      link.title = "Open mobile controller: " + remoteUrl;
+    }
+    setText("qr-ws-hint", "?ws=" + MOBILE_REMOTE_WS_ENDPOINT);
+  }
+
+  var initialCh = parseInt(getQueryParam("ch") || "1", 10);
+  if (!isNaN(initialCh) && initialCh >= 1 && initialCh <= snapshot.channels.length) {
+    activeChannel = initialCh;
+  }
+  render();
+  renderMobileRemoteQr();
+
+  var wsParam = getQueryParam("ws");
+  var wsEndpoint = wsParam || DEFAULT_WS_ENDPOINT;
+  if (wsParam) {
+    setText("footer-status", "Mobile Remote WS active (" + wsParam + ")");
+  }
+  connectTelemetrySocket(wsEndpoint);
+})();
+</script>
+</body>
+</html>

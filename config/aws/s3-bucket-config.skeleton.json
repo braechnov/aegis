@@ -1,0 +1,27 @@
+{
+  "$schema": "https://aegis.local/schemas/s3-bucket-config-skeleton.v1.json",
+  "description": "Skeleton configuration for provisioning the Aegis S3 bucket in eu-north-1 (maps to S3_BUCKET_NAME, S3_REGION, S3_ENDPOINT, S3_KEY_PREFIX).",
+  "bucketName": "aegis-sovereign-seed-eu-north-1",
+  "region": "eu-north-1",
+  "endpoint": "https://s3.eu-north-1.amazonaws.com",
+  "keyPrefixes": {
+    "runtimeArtifacts": "aegis/",
+    "sovereignSystemPacks": "sovereign-system-packs/",
+    "provDualLedger": "aegis/prov-ledger/",
+    "markdownVaultExports": "aegis/vault-exports/"
+  },
+  "security": {
+    "blockPublicAcls": true,
+    "ignorePublicAcls": true,
+    "blockPublicPolicy": true,
+    "restrictPublicBuckets": true,
+    "enforceTls": true,
+    "serverSideEncryption": "AES256",
+    "versioning": "Enabled"
+  },
+  "tags": {
+    "Project": "aegis",
+    "ManagedBy": "agent-toolkit-for-aws",
+    "Environment": "prototype"
+  }
+}

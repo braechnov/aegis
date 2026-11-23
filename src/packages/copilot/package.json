@@ -1,0 +1,12 @@
+{
+  "name": "@aegis/copilot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aegis Firebase AI Logic Gemini Copilot service with 11 live kernel/SDLC/Aegis tools and App Check initialization",
+  "sourceDir": "src",
+  "dependencies": {
+    "@aegis/kernel": "workspace:*",
+    "@aegis/governance": "workspace:*",
+    "@aegis/workflows": "workspace:*"
+  }
+}

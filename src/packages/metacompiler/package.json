@@ -1,0 +1,11 @@
+{
+  "name": "@aegis/metacompiler",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aegis Packrat/Pika left-recursive PEG engine, homoiconic s_toAST, and Bayfront META II -> ES6 self-hosting compiler",
+  "sourceDir": "src",
+  "testDir": "test",
+  "dependencies": {
+    "@aegis/kernel": "workspace:*"
+  }
+}

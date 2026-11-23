@@ -1,0 +1,6 @@
+{
+  "name": "aegis",
+  "description": "Aegis monorepo (@aegis/*): 3-axis M3-M0 meta-circular kernel, remote-seed OS packager, Piumarta /obj/aegis VFS bridge, Packrat/Pika PEG, META II workshop, Mastra workflows, and ISO DevOps SDLC documentation suite.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

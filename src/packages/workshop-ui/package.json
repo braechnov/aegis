@@ -1,0 +1,12 @@
+{
+  "name": "@aegis/workshop-ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aegis Meta-Circular Workshop Compose UI, shared dark console theme tokens, and interactive object graph inspector",
+  "sourceDir": "src",
+  "dependencies": {
+    "@aegis/runtime": "workspace:*",
+    "@aegis/metacompiler": "workspace:*",
+    "@aegis/copilot": "workspace:*"
+  }
+}

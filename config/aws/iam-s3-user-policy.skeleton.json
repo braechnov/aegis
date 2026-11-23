@@ -1,0 +1,48 @@
+{
+  "Description": "Least-privilege IAM policy skeleton for the prototype IAM user whose keys populate S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY.",
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AegisS3ListScopedPrefixes",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket"
+      ],
+      "Resource": "arn:aws:s3:::aegis-sovereign-seed-eu-north-1",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "aegis/*",
+            "sovereign-system-packs/*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "AegisS3ObjectReadWrite",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::aegis-sovereign-seed-eu-north-1/aegis/*",
+        "arn:aws:s3:::aegis-sovereign-seed-eu-north-1/sovereign-system-packs/*"
+      ]
+    },
+    {
+      "Sid": "DenyInsecureTransport",
+      "Effect": "Deny",
+      "Action": "s3:*",
+      "Resource": [
+        "arn:aws:s3:::aegis-sovereign-seed-eu-north-1",
+        "arn:aws:s3:::aegis-sovereign-seed-eu-north-1/*"
+      ],
+      "Condition": {
+        "Bool": {
+          "aws:SecureTransport": "false"
+        }
+      }
+    }
+  ]
+}

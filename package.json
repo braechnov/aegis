@@ -1,0 +1,27 @@
+{
+  "name": "aegis",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aegis Sovereign OS, 3-Axis Meta-Circular Kernel, Remote-Seed System Packager & ISO DevOps SDLC Monorepo",
+  "workspaces": [
+    "src/packages/*"
+  ],
+  "aegis": {
+    "sourceRoot": "src",
+    "packageScope": "@aegis",
+    "packages": [
+      "@aegis/app",
+      "@aegis/kernel",
+      "@aegis/metacompiler",
+      "@aegis/boot",
+      "@aegis/persistence",
+      "@aegis/governance",
+      "@aegis/workflows",
+      "@aegis/copilot",
+      "@aegis/runtime",
+      "@aegis/workbench-ui",
+      "@aegis/studio-ui",
+      "@aegis/workshop-ui"
+    ]
+  }
+}
