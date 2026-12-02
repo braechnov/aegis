@@ -10,6 +10,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
 import java.net.URL
+import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -18,6 +19,27 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+data class KernelRemoteCommand(
+    val action: String = "send",
+    val vt: String = "vtable_vt",
+    val selector: String = "#status",
+    val arg: String? = null,
+    val slotKey: String = "tv_probe",
+    val slotValue: String = "active",
+    val ternaryState: String = "RESOLVED",
+)
+
+data class KernelRemoteCommandResult(
+    val ok: Boolean,
+    val output: String,
+    val epoch: Int = 1,
+    val vtable: String = "vtable_vt",
+    val action: String = "send",
+)
 
 data class LanTvServerStatus(
     val isRunning: Boolean = false,
@@ -46,6 +68,7 @@ data class LanTvServerStatus(
 class AegisLanTvServer(
     private val snapshotProvider: () -> TvWallboardSnapshot,
     private val onChannelRequested: (Int) -> Unit = {},
+    private val onKernelCommand: ((KernelRemoteCommand) -> KernelRemoteCommandResult)? = null,
     private val onStatusChanged: (LanTvServerStatus) -> Unit = {},
 ) {
     private val running = AtomicBoolean(false)
@@ -212,10 +235,27 @@ class AegisLanTvServer(
                 val normalizedPath = normalizePath(rawTarget)
                 val query = rawTarget.substringAfter("?", "")
 
-                // Drain HTTP headers
+                // Drain HTTP headers and capture Content-Length for POST /api/kernel
+                var contentLength = 0
                 var headerLine = reader.readLine()
                 while (!headerLine.isNullOrEmpty()) {
+                    if (headerLine.startsWith("Content-Length:", ignoreCase = true)) {
+                        contentLength = headerLine.substringAfter(":").trim().toIntOrNull()?.coerceIn(0, 32_768) ?: 0
+                    }
                     headerLine = reader.readLine()
+                }
+
+                val requestBody = if (method == "POST" && contentLength > 0) {
+                    val buf = CharArray(contentLength)
+                    var readTotal = 0
+                    while (readTotal < contentLength) {
+                        val n = reader.read(buf, readTotal, contentLength - readTotal)
+                        if (n <= 0) break
+                        readTotal += n
+                    }
+                    String(buf, 0, readTotal)
+                } else {
+                    ""
                 }
 
                 val clientIp = sock.inetAddress?.hostAddress ?: "unknown"
@@ -235,7 +275,7 @@ class AegisLanTvServer(
                     return
                 }
 
-                if (method != "GET" && method != "HEAD") {
+                if (method != "GET" && method != "HEAD" && !(method == "POST" && normalizedPath == "/api/kernel")) {
                     writeResponse(sock, 405, "Method Not Allowed", "text/plain; charset=utf-8", "Method Not Allowed", method == "HEAD")
                     return
                 }
@@ -277,6 +317,51 @@ class AegisLanTvServer(
                         }
                         val json = AegisTvWallboardRenderer.renderJsonSnapshot(snapshotProvider())
                         writeResponse(sock, 200, "OK", "application/json; charset=utf-8", json, method == "HEAD")
+                    }
+                    "/api/kernel" -> {
+                        val cmd = parseKernelCommand(query, requestBody)
+                        val handler = onKernelCommand
+                        val result = if (handler != null) {
+                            runCatching { handler(cmd) }.getOrElse { ex ->
+                                KernelRemoteCommandResult(
+                                    ok = false,
+                                    output = "Kernel error: ${ex.message ?: ex.javaClass.simpleName}",
+                                    epoch = snapshotProvider().piumartaEpoch,
+                                    vtable = cmd.vt,
+                                    action = cmd.action,
+                                )
+                            }
+                        } else {
+                            KernelRemoteCommandResult(
+                                ok = false,
+                                output = "Kernel command handler is not attached on this LAN server",
+                                epoch = snapshotProvider().piumartaEpoch,
+                                vtable = cmd.vt,
+                                action = cmd.action,
+                            )
+                        }
+                        val snapJson = AegisTvWallboardRenderer.renderJsonSnapshot(snapshotProvider())
+                        val bodyJson = buildString {
+                            append("{")
+                            append("\"ok\":").append(result.ok).append(",")
+                            append("\"output\":\"").append(AegisTvWallboardRenderer.escapeJson(result.output)).append("\",")
+                            append("\"epoch\":").append(result.epoch).append(",")
+                            append("\"vtable\":\"").append(AegisTvWallboardRenderer.escapeJson(result.vtable)).append("\",")
+                            append("\"action\":\"").append(AegisTvWallboardRenderer.escapeJson(result.action)).append("\",")
+                            append("\"snapshot\":").append(snapJson)
+                            append("}")
+                        }
+                        writeResponse(sock, 200, "OK", "application/json; charset=utf-8", bodyJson, method == "HEAD")
+                    }
+                    "/assets/d3.min.js" -> {
+                        writeResponse(
+                            sock,
+                            200,
+                            "OK",
+                            "application/javascript; charset=utf-8",
+                            "/* Aegis offline LAN mode: built-in ES5 SVG VTable trend renderer active */\n",
+                            method == "HEAD",
+                        )
                     }
                     "/favicon.ico" -> {
                         writeResponse(sock, 204, "No Content", "image/x-icon", "", headOnly = true)
@@ -320,6 +405,8 @@ class AegisLanTvServer(
             append("Cache-Control: no-store, no-cache, must-revalidate\r\n")
             append("Pragma: no-cache\r\n")
             append("Access-Control-Allow-Origin: *\r\n")
+            append("Access-Control-Allow-Methods: GET, POST, HEAD, OPTIONS\r\n")
+            append("Access-Control-Allow-Headers: Content-Type\r\n")
             append("Connection: close\r\n\r\n")
         }
         val out = socket.getOutputStream()
@@ -328,6 +415,43 @@ class AegisLanTvServer(
             out.write(bodyBytes)
         }
         out.flush()
+    }
+
+    private fun parseKernelCommand(query: String, body: String): KernelRemoteCommand {
+        if (body.isNotBlank()) {
+            val parsed = runCatching {
+                val obj = Json { ignoreUnknownKeys = true }.parseToJsonElement(body).jsonObject
+                KernelRemoteCommand(
+                    action = obj["action"]?.jsonPrimitive?.content?.trim().orEmpty().ifEmpty { "send" },
+                    vt = obj["vt"]?.jsonPrimitive?.content?.trim().orEmpty().ifEmpty { "vtable_vt" },
+                    selector = obj["selector"]?.jsonPrimitive?.content?.trim().orEmpty().ifEmpty { "#status" },
+                    arg = obj["arg"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() },
+                    slotKey = obj["slotKey"]?.jsonPrimitive?.content?.trim().orEmpty().ifEmpty { "tv_probe" },
+                    slotValue = obj["slotValue"]?.jsonPrimitive?.content?.trim().orEmpty().ifEmpty { "active" },
+                    ternaryState = obj["ternaryState"]?.jsonPrimitive?.content?.trim().orEmpty().ifEmpty { "RESOLVED" },
+                )
+            }.getOrNull()
+            if (parsed != null) return parsed
+        }
+        val params = query.split("&")
+            .mapNotNull { kv ->
+                val idx = kv.indexOf('=')
+                if (idx > 0) {
+                    val k = runCatching { URLDecoder.decode(kv.substring(0, idx), "UTF-8") }.getOrDefault(kv.substring(0, idx))
+                    val v = runCatching { URLDecoder.decode(kv.substring(idx + 1), "UTF-8") }.getOrDefault(kv.substring(idx + 1))
+                    k to v
+                } else null
+            }
+            .toMap()
+        return KernelRemoteCommand(
+            action = params["action"]?.trim().orEmpty().ifEmpty { "send" },
+            vt = params["vt"]?.trim().orEmpty().ifEmpty { "vtable_vt" },
+            selector = params["selector"]?.trim().orEmpty().ifEmpty { "#status" },
+            arg = params["arg"]?.takeIf { it.isNotBlank() },
+            slotKey = (params["slotKey"] ?: params["slot"])?.trim().orEmpty().ifEmpty { "tv_probe" },
+            slotValue = (params["slotValue"] ?: params["value"])?.trim().orEmpty().ifEmpty { "active" },
+            ternaryState = (params["ternaryState"] ?: params["state"])?.trim().orEmpty().ifEmpty { "RESOLVED" },
+        )
     }
 
     private fun updateStatus(next: LanTvServerStatus) {

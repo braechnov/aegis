@@ -175,7 +175,16 @@ fun ThingNextStudioApp(
     ThingNextStudioTheme(isTvMode = state.isTvMode) {
         val rootKeyModifier = Modifier.onPreviewKeyEvent { ev ->
             if (!state.isTvMode || ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            val directView = studioViewForDigitKey(ev.key)
+            if (directView != null && !state.showTvKernelDeck) {
+                viewModel.selectView(directView)
+                return@onPreviewKeyEvent true
+            }
             when (ev.key) {
+                Key.K -> {
+                    viewModel.setTvKernelDeckVisible(!state.showTvKernelDeck)
+                    true
+                }
                 Key.PageUp, Key.LeftBracket -> {
                     viewModel.cycleView(forward = false)
                     true
@@ -185,7 +194,11 @@ fun ThingNextStudioApp(
                     true
                 }
                 Key.Escape, Key.Backspace -> {
-                    runCatching { tvChannelBarFocus.requestFocus() }
+                    if (state.showTvKernelDeck) {
+                        viewModel.setTvKernelDeckVisible(false)
+                    } else {
+                        runCatching { tvChannelBarFocus.requestFocus() }
+                    }
                     true
                 }
                 else -> false
@@ -201,21 +214,25 @@ fun ThingNextStudioApp(
             val isExpandedScreen = maxWidth >= 840.dp
 
             if (state.isTvMode) {
-                // 10-Foot TV Console Layout (overscan-safe, channel bar top, key-legend bottom)
+                // 10-Foot TV Console Layout (overscan-safe, channel bar + quick kernel ribbon top, key-legend bottom)
                 Scaffold(
                     containerColor = CanvasDeep,
                     snackbarHost = { SnackbarHost(snackbarHostState) },
                     contentWindowInsets = WindowInsets.safeDrawing,
                     topBar = {
-                        TvChannelBar(
-                            state = state,
-                            focusRequester = tvChannelBarFocus,
-                            onSelectView = { viewModel.selectView(it) },
-                            onPrevChannel = { viewModel.cycleView(forward = false) },
-                            onNextChannel = { viewModel.cycleView(forward = true) },
-                            onOpenBroadcast = { viewModel.setTvBroadcastModalVisible(true) },
-                            onExitTvMode = { viewModel.toggleTvMode() },
-                        )
+                        Column {
+                            TvChannelBar(
+                                state = state,
+                                focusRequester = tvChannelBarFocus,
+                                onSelectView = { viewModel.selectView(it) },
+                                onPrevChannel = { viewModel.cycleView(forward = false) },
+                                onNextChannel = { viewModel.cycleView(forward = true) },
+                                onOpenBroadcast = { viewModel.setTvBroadcastModalVisible(true) },
+                                onOpenKernelDeck = { viewModel.setTvKernelDeckVisible(true) },
+                                onExitTvMode = { viewModel.toggleTvMode() },
+                            )
+                            TvQuickKernelRibbon(state = state, viewModel = viewModel)
+                        }
                     },
                     bottomBar = {
                         TvKeyLegendBar(activeView = state.activeView)
@@ -346,6 +363,14 @@ fun ThingNextStudioApp(
                         }
                     }
                 }
+            }
+
+            if (state.showTvKernelDeck) {
+                TvKernelCommandDeckDialog(
+                    state = state,
+                    viewModel = viewModel,
+                    onDismiss = { viewModel.setTvKernelDeckVisible(false) },
+                )
             }
 
             if (state.showAdrExportModal) {
@@ -482,6 +507,7 @@ internal fun TvChannelBar(
     onPrevChannel: () -> Unit = {},
     onNextChannel: () -> Unit = {},
     onOpenBroadcast: (() -> Unit)? = null,
+    onOpenKernelDeck: (() -> Unit)? = null,
 ) {
     val channelListState = rememberLazyListState()
     val activeIdx = StudioView.entries.indexOf(state.activeView).coerceAtLeast(0)
@@ -542,6 +568,19 @@ internal fun TvChannelBar(
                         contentDescription = stringResource(R.string.cd_tv_next_channel),
                         tint = TvFocusCyan,
                     )
+                }
+
+                if (onOpenKernelDeck != null) {
+                    OutlinedButton(
+                        onClick = onOpenKernelDeck,
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("tv_bar_kernel_deck_btn"),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        border = BorderStroke(2.dp, SlotEmerald),
+                    ) {
+                        Text("Kernel [K]", color = SlotEmerald, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
                 }
 
                 if (onOpenBroadcast != null) {
@@ -627,7 +666,7 @@ internal fun TvKeyLegendBar(activeView: StudioView) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "[Arrows / D-Pad] Spatial Focus   •   [Enter] Activate   •   [PgUp/PgDn or [ / ]] Cycle Views   •   [Esc / Back] Channel Bar",
+                text = "[1-9] Jump Channel  •  [K] Kernel Deck  •  [Arrows / D-Pad] Focus  •  [PgUp/PgDn] Prev/Next  •  [Esc] Close / Channel Bar",
                 fontFamily = JetBrainsMonoFontFamily,
                 fontSize = 12.sp,
                 color = ConsoleCyan,

@@ -237,10 +237,47 @@ class AegisP9ToP11Test {
             federatedPeerCount = 3,
             hardwareAttestationBacking = "KS_STRONGBOX",
             pendingBpmnApprovals = 2,
+            vtableHierarchy = listOf(
+                com.example.runtime.TvVTableNode(
+                    name = "object_vt",
+                    parent = "",
+                    domain = "Bootstrap",
+                    slotCount = 2,
+                    methodCount = 4,
+                    sendCount = 14,
+                    epistemicSymbol = "1",
+                    isBootstrapKnot = true,
+                    telemetryHint = "root_invariant=self_describing",
+                ),
+                com.example.runtime.TvVTableNode(
+                    name = "vtable_vt",
+                    parent = "object_vt",
+                    domain = "Bootstrap",
+                    slotCount = 3,
+                    methodCount = 3,
+                    sendCount = 22,
+                    epistemicSymbol = "1",
+                    isBootstrapKnot = true,
+                    telemetryHint = "knot_degree=5",
+                ),
+            ),
         )
         val tvJson = com.example.runtime.AegisTvWallboardRenderer.renderJsonSnapshot(tvSnap)
         assertTrue(tvJson.contains("\"federatedPeerCount\":3"))
         assertTrue(tvJson.contains("\"hardwareAttestationBacking\":\"KS_STRONGBOX\""))
         assertTrue(tvJson.contains("\"pendingBpmnApprovals\":2"))
+        assertTrue(tvJson.contains("\"vtableHierarchy\":["))
+        assertTrue(tvJson.contains("\"name\":\"vtable_vt\""))
+        assertTrue(tvJson.contains("\"isBootstrapKnot\":true"))
+
+        val html = com.example.runtime.AegisTvWallboardRenderer.renderPanasonicHtml(tvSnap, livePollEnabled = false)
+        assertTrue(html.contains("id=\"vtable-inspector-panel\""))
+        assertTrue(html.contains("VTable Inspector"))
+        assertTrue(html.contains("renderVTableInspector"))
+        assertTrue(html.contains("__aegisSelectVTable"))
+        assertTrue(html.contains("d3.min.js"))
+        assertTrue(html.contains("id=\"vtable-trend-chart\""))
+        assertTrue(html.contains("renderVTableSendTrend"))
+        assertTrue(html.contains("vtableSendHistory"))
     }
 }

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>aegis · Architecture Diagrams &amp; Feature Tier Matrix</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: #090d12;
+    color: #f1f5f9;
+    font-family: "DejaVu Sans", Arial, Helvetica, sans-serif;
+  }
+  .wrap {
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 20px 24px 64px 24px;
+    box-sizing: border-box;
+  }
+  .mono { font-family: "DejaVu Sans Mono", "Courier New", Courier, monospace; }
+  .header {
+    background-color: #0e141d;
+    border: 2px solid #233044;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .brand { font-size: 22px; font-weight: bold; color: #38bdf8; letter-spacing: 1px; }
+  .sub { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+  .nav-bar {
+    margin-bottom: 16px;
+    background-color: #0e141d;
+    border: 2px solid #233044;
+    padding: 10px 14px;
+  }
+  .tab-btn {
+    display: inline-block;
+    padding: 8px 14px;
+    margin: 3px 6px 3px 0;
+    border: 2px solid #263449;
+    background-color: #131b27;
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .tab-btn-active {
+    border-color: #38bdf8;
+    background-color: #0e3a59;
+    color: #ffffff;
+  }
+  .tab-link {
+    border-color: #34d399;
+    background-color: #06281e;
+    color: #34d399;
+    float: right;
+  }
+  .card {
+    background-color: #111824;
+    border: 2px solid #233044;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: bold;
+    color: #38bdf8;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 1px solid #233044;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+  .diagram-frame {
+    background-color: #070b12;
+    border: 1px solid #233044;
+    padding: 8px;
+    overflow-x: auto;
+  }
+  .diagram-frame img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .dl-row {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  .dl-row a {
+    color: #7dd3fc;
+    text-decoration: none;
+    border: 1px solid #263449;
+    padding: 4px 10px;
+    margin-right: 8px;
+    background-color: #0b1220;
+    display: inline-block;
+  }
+  table.matrix {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    margin-top: 8px;
+  }
+  table.matrix th, table.matrix td {
+    border: 1px solid #233044;
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  table.matrix th {
+    background-color: #0e1726;
+    color: #38bdf8;
+    font-weight: bold;
+  }
+  table.matrix td.c { text-align: center; font-weight: bold; }
+  .ok { color: #34d399; }
+  .cyan { color: #38bdf8; }
+  .violet { color: #a78bfa; }
+  .amber { color: #fbbf24; }
+  .muted { color: #64748b; }
+  @media (max-width: 820px) {
+    .tab-link { float: none; }
+    .wrap { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="brand mono">AEGIS · ARCHITECTURE DIAGRAMS &amp; FEATURE TIER MATRIX</div>
+    <div class="sub mono">Published for braechnov.github.io &middot; GEN-001 Metacircular Kernel &middot; 4-Phase Bootstrap &middot; P0–P11 Verified</div>
+  </div>
+
+  <div class="nav-bar mono">
+    <span class="tab-btn tab-btn-active" id="btn-seq" onclick="window.__aegisArchTab('seq')">1. Bootstrap Sequence Diagram</span>
+    <span class="tab-btn" id="btn-meta" onclick="window.__aegisArchTab('meta')">2. Metacircular Kernel &amp; Knot Architecture</span>
+    <span class="tab-btn" id="btn-matrix" onclick="window.__aegisArchTab('matrix')">3. Feature Tier Matrix</span>
+    <a class="tab-btn tab-link" href="index.html">&larr; 10-ft TV Wallboard</a>
+  </div>
+
+  <div id="sec-seq" class="card">
+    <div class="card-title mono">Kernel Bootstrap — End-to-End Sequence Diagram</div>
+    <div class="diagram-frame">
+      <img src="architecture/aegis_kernel_bootstrap_sequence.svg" alt="Aegis Kernel Bootstrap Sequence Diagram">
+    </div>
+    <div class="dl-row mono">
+      <a href="architecture/aegis_kernel_bootstrap_sequence.svg" target="_blank" rel="noopener">Open Full-Screen SVG</a>
+      <a href="architecture/aegis_kernel_bootstrap_sequence.md" target="_blank" rel="noopener">View Mermaid Markdown (.md)</a>
+    </div>
+  </div>
+
+  <div id="sec-meta" class="card" style="display:none;">
+    <div class="card-title mono">Metacircular Kernel Knots &amp; 4-Phase Bootstrap Architecture</div>
+    <div class="diagram-frame">
+      <img src="architecture/aegis_metacircular_kernel_bootstrap.svg" alt="Aegis Metacircular Kernel and Bootstrap Architecture Diagram">
+    </div>
+    <div class="dl-row mono">
+      <a href="architecture/aegis_metacircular_kernel_bootstrap.svg" target="_blank" rel="noopener">Open Full-Screen SVG</a>
+      <a href="architecture/aegis_metacircular_kernel_bootstrap_diagram.md" target="_blank" rel="noopener">View Mermaid Markdown (.md)</a>
+    </div>
+  </div>
+
+  <div id="sec-matrix" class="card" style="display:none;">
+    <div class="card-title mono">Feature Matrix Across Application Tiers (Operational &amp; Architectural)</div>
+    <div style="overflow-x:auto;">
+      <table class="matrix mono">
+        <thead>
+          <tr>
+            <th>Domain</th>
+            <th>Capability</th>
+            <th>Local / Air-Gapped Edge</th>
+            <th>BYOC Cloud (eu-north-1 S3)</th>
+            <th>Federated Mesh &amp; Fleet</th>
+            <th>Bare-Metal / KVM UKI</th>
+            <th>10-ft TV Wallboard</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Kernel (M3)</td><td>21-object Epoch 0 knot (O00_Nil..O20) &amp; 3-stage fnv1a64 fixpoint</td><td class="c ok">Full</td><td class="c cyan">Signed Seed</td><td class="c cyan">Relay</td><td class="c ok">Cold-Boot</td><td class="c violet">Read (Ch 1, 5)</td></tr>
+          <tr><td>Kernel (M3)</td><td>Piumarta 5-point _vt knot + 42 domain vtables + Freddie 4-state</td><td class="c ok">Full</td><td class="c cyan">Relay</td><td class="c ok">CRDT Join</td><td class="c ok">Full</td><td class="c ok">Interactive SVG (Ch 5)</td></tr>
+          <tr><td>Metacompiler</td><td>Packrat/Pika PEG, Bayfront META II fixpoint &amp; polyglot addMethod</td><td class="c ok">Full</td><td class="c muted">&mdash;</td><td class="c muted">&mdash;</td><td class="c ok">Full</td><td class="c muted">&mdash;</td></tr>
+          <tr><td>Boot &amp; Crypto</td><td>aegis.system/v1 packager, Ed25519 verify-before-hydrate, StrongBox CRL</td><td class="c ok">Full</td><td class="c ok">Seed + CRL</td><td class="c ok">CRL Sync</td><td class="c ok">&lt;=80MB UKI</td><td class="c violet">Read (Ch 6)</td></tr>
+          <tr><td>Persistence</td><td>AWS SigV4 S3 write-through, Dual-Ledger PROV-O, IPFS CIDv1 &amp; Tor v3</td><td class="c amber">Local Fallback</td><td class="c ok">Full S3</td><td class="c ok">IPFS + Tor</td><td class="c ok">Full</td><td class="c violet">Read (Ch 7)</td></tr>
+          <tr><td>Workflows</td><td>BPMN 2.0 Approval Engine, Visual Designer, Camunda XML Import &amp; Mastra</td><td class="c ok">Full</td><td class="c ok">S3 Store</td><td class="c cyan">Relay</td><td class="c muted">&mdash;</td><td class="c violet">Read (Ch 3)</td></tr>
+          <tr><td>Interop</td><td>JSON-LD 1.1 / PROV-O, ServiceNow Table JSON &amp; Foundry ObjectSet</td><td class="c ok">Full</td><td class="c ok">Full</td><td class="c cyan">Relay</td><td class="c muted">&mdash;</td><td class="c muted">&mdash;</td></tr>
+          <tr><td>AI &amp; Governance</td><td>Gemini Copilot (Firebase AI Logic + 11 tools), 137 Docs, 72 Stds, CI Ripple Gate</td><td class="c amber">Offline Docs</td><td class="c ok">Full AI</td><td class="c ok">Full</td><td class="c ok">CI Gate</td><td class="c violet">Read (Ch 2, 4, 8)</td></tr>
+          <tr><td>Ecosystem</td><td>@aegis-itsm/* Plugin Marketplace, VTable hot-swap &amp; Ed25519 BYOC Licences</td><td class="c ok">Full</td><td class="c ok">S3 Registry</td><td class="c cyan">Relay</td><td class="c ok">Full</td><td class="c violet">Read (Ch 9)</td></tr>
+          <tr><td>TV &amp; Telemetry</td><td>WS Telemetry Broker, Channel 5 VTable Inspector SVG &amp; D3 sendCount Trend</td><td class="c ok">LAN Server</td><td class="c ok">Pages / S3</td><td class="c ok">WS Broker</td><td class="c muted">&mdash;</td><td class="c ok">Full (Ch 1–9)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="dl-row mono">
+      <a href="architecture/aegis_feature_tier_matrix.md" target="_blank" rel="noopener">View Complete Markdown Matrix (.md)</a>
+      <a href="roadmap.md" target="_blank" rel="noopener">View Strategic Roadmap (.md)</a>
+    </div>
+  </div>
+</div>
+
+<script type="text/javascript">
+(function () {
+  function byId(id) { return document.getElementById(id); }
+  window.__aegisArchTab = function (tab) {
+    var tabs = ["seq", "meta", "matrix"];
+    for (var i = 0; i < tabs.length; i++) {
+      var id = tabs[i];
+      var sec = byId("sec-" + id);
+      var btn = byId("btn-" + id);
+      if (sec) { sec.style.display = (id === tab) ? "block" : "none"; }
+      if (btn) { btn.className = (id === tab) ? "tab-btn tab-btn-active" : "tab-btn"; }
+    }
+  };
+})();
+</script>
+</body>
+</html>

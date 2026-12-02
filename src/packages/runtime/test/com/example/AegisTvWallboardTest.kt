@@ -155,4 +155,98 @@ class AegisTvWallboardTest {
         assertTrue(relayHtml.contains("CLOUD S3 RELAY"))
         assertTrue(relayHtml.contains("X-Amz-Signature="))
     }
+
+    @Test
+    fun `panasonic html includes intuitive kernel command deck and direct controls`() {
+        val html = AegisTvWallboardRenderer.renderPanasonicHtml(sampleSnapshot(channel = 5), livePollEnabled = true)
+        assertTrue("Must include interactive kernel console panel", html.contains("id=\"kernel-console-panel\""))
+        assertTrue("Must expose ES5 kernel send handler", html.contains("window.__aegisKernelSend"))
+        assertTrue("Must expose ES5 Freddie ternary slot handler", html.contains("window.__aegisKernelSetSlot"))
+        assertTrue("Must include kernel output log container", html.contains("id=\"kernel-log\""))
+        assertFalse("Panasonic HTML must stay zero-CDN", html.contains("https://cdn"))
+    }
+
+    @Test
+    fun `embedded lan server executes interactive kernel commands via api kernel endpoint`() {
+        val received = mutableListOf<com.example.runtime.KernelRemoteCommand>()
+        val server = AegisLanTvServer(
+            snapshotProvider = { sampleSnapshot(channel = 5) },
+            onKernelCommand = { cmd ->
+                received += cmd
+                com.example.runtime.KernelRemoteCommandResult(
+                    ok = true,
+                    output = "vtable=${cmd.vt} selector=${cmd.selector} action=${cmd.action} => OK",
+                    epoch = 8,
+                    vtable = cmd.vt,
+                    action = cmd.action,
+                )
+            },
+        )
+        try {
+            val status = server.start(preferredPort = 0)
+            assertTrue(status.isRunning)
+
+            // 1. Legacy Panasonic TV GET query form
+            val getConn = (URL("http://127.0.0.1:${status.port}/api/kernel?action=send&vt=vtable_vt&selector=%23status").openConnection() as HttpURLConnection)
+            assertEquals(200, getConn.responseCode)
+            val getBody = getConn.inputStream.bufferedReader().readText()
+            assertTrue("GET /api/kernel must return ok=true: $getBody", getBody.contains("\"ok\":true"))
+            assertTrue("GET /api/kernel must include command output: $getBody", getBody.contains("selector=#status"))
+            assertTrue("GET /api/kernel must embed refreshed snapshot: $getBody", getBody.contains("\"snapshot\":{"))
+            getConn.disconnect()
+
+            // 2. Modern POST JSON form for Freddie 4-state slot mutation
+            val postConn = (URL("http://127.0.0.1:${status.port}/api/kernel").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+            }
+            postConn.outputStream.use {
+                it.write("""{"action":"slot","vt":"ternary_vt","slotKey":"tv_probe","slotValue":"ok","ternaryState":"RESOLVED"}""".toByteArray())
+            }
+            assertEquals(200, postConn.responseCode)
+            val postBody = postConn.inputStream.bufferedReader().readText()
+            assertTrue("POST /api/kernel must return ok=true: $postBody", postBody.contains("\"ok\":true"))
+            assertEquals(2, received.size)
+            assertEquals("slot", received[1].action)
+            assertEquals("ternary_vt", received[1].vt)
+            assertEquals("RESOLVED", received[1].ternaryState)
+            postConn.disconnect()
+        } finally {
+            server.stop()
+        }
+    }
+
+    @Test
+    fun `telemetry broker protocol encodes and decodes kernel command and result frames`() {
+        val cmdJson = com.example.runtime.TelemetryBrokerProtocol.encodeKernelCommand(
+            commandId = "cmd-42",
+            action = "send",
+            vt = "ObjVfs_vt",
+            selector = "#verify",
+            arg = null,
+        )
+        val decoded = com.example.runtime.TelemetryBrokerProtocol.decodeInbound(cmdJson)
+        assertTrue(decoded is com.example.runtime.TelemetryBrokerInboundEvent.KernelCommand)
+        val kCmd = decoded as com.example.runtime.TelemetryBrokerInboundEvent.KernelCommand
+        assertEquals("cmd-42", kCmd.commandId)
+        assertEquals("ObjVfs_vt", kCmd.vt)
+        assertEquals("#verify", kCmd.selector)
+
+        val resJson = com.example.runtime.TelemetryBrokerProtocol.encodeKernelResult(
+            commandId = "cmd-42",
+            result = com.example.runtime.KernelRemoteCommandResult(
+                ok = true,
+                output = "ObjVfs_vt #verify => VERIFIED (+1)",
+                epoch = 9,
+                vtable = "ObjVfs_vt",
+                action = "send",
+            ),
+            snapshot = sampleSnapshot(channel = 5),
+        )
+        assertTrue(resJson.contains("\"type\":\"kernel.result\""))
+        assertTrue(resJson.contains("\"commandId\":\"cmd-42\""))
+        assertTrue(resJson.contains("VERIFIED (+1)"))
+    }
 }
+

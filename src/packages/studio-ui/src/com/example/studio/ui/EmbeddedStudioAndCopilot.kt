@@ -1054,10 +1054,10 @@ fun FullScreenTvStudioOverlay(
     }
 
     BackHandler {
-        if (state.showTvBroadcastModal) {
-            viewModel.setTvBroadcastModalVisible(false)
-        } else {
-            viewModel.toggleTvMode()
+        when {
+            state.showTvKernelDeck -> viewModel.setTvKernelDeckVisible(false)
+            state.showTvBroadcastModal -> viewModel.setTvBroadcastModalVisible(false)
+            else -> viewModel.toggleTvMode()
         }
     }
 
@@ -1066,7 +1066,16 @@ fun FullScreenTvStudioOverlay(
             Scaffold(
                 modifier = Modifier.onPreviewKeyEvent { ev ->
                     if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    val directView = studioViewForDigitKey(ev.key)
+                    if (directView != null && !state.showTvKernelDeck) {
+                        viewModel.selectView(directView)
+                        return@onPreviewKeyEvent true
+                    }
                     when (ev.key) {
+                        Key.K -> {
+                            viewModel.setTvKernelDeckVisible(!state.showTvKernelDeck)
+                            true
+                        }
                         Key.PageUp, Key.LeftBracket -> {
                             viewModel.cycleView(forward = false)
                             true
@@ -1076,7 +1085,11 @@ fun FullScreenTvStudioOverlay(
                             true
                         }
                         Key.Escape -> {
-                            viewModel.toggleTvMode()
+                            if (state.showTvKernelDeck) {
+                                viewModel.setTvKernelDeckVisible(false)
+                            } else {
+                                viewModel.toggleTvMode()
+                            }
                             true
                         }
                         else -> false
@@ -1086,15 +1099,19 @@ fun FullScreenTvStudioOverlay(
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 contentWindowInsets = WindowInsets.safeDrawing,
                 topBar = {
-                    TvChannelBar(
-                        state = state,
-                        focusRequester = tvChannelBarFocus,
-                        onSelectView = { viewModel.selectView(it) },
-                        onPrevChannel = { viewModel.cycleView(forward = false) },
-                        onNextChannel = { viewModel.cycleView(forward = true) },
-                        onOpenBroadcast = { viewModel.setTvBroadcastModalVisible(true) },
-                        onExitTvMode = { viewModel.toggleTvMode() },
-                    )
+                    Column {
+                        TvChannelBar(
+                            state = state,
+                            focusRequester = tvChannelBarFocus,
+                            onSelectView = { viewModel.selectView(it) },
+                            onPrevChannel = { viewModel.cycleView(forward = false) },
+                            onNextChannel = { viewModel.cycleView(forward = true) },
+                            onOpenBroadcast = { viewModel.setTvBroadcastModalVisible(true) },
+                            onOpenKernelDeck = { viewModel.setTvKernelDeckVisible(true) },
+                            onExitTvMode = { viewModel.toggleTvMode() },
+                        )
+                        TvQuickKernelRibbon(state = state, viewModel = viewModel)
+                    }
                 },
                 bottomBar = {
                     TvKeyLegendBar(activeView = state.activeView)
@@ -1108,6 +1125,14 @@ fun FullScreenTvStudioOverlay(
                 ) {
                     ActiveStudioViewContent(state = state, viewModel = viewModel)
                 }
+            }
+
+            if (state.showTvKernelDeck) {
+                TvKernelCommandDeckDialog(
+                    state = state,
+                    viewModel = viewModel,
+                    onDismiss = { viewModel.setTvKernelDeckVisible(false) },
+                )
             }
 
             if (state.showTvBroadcastModal) {

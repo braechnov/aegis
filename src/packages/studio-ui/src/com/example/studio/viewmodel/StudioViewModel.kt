@@ -43,6 +43,8 @@ import com.example.studio.persistence.PersistenceStatusSnapshot
 import com.example.runtime.AegisLanTvServer
 import com.example.runtime.AegisTelemetryBrokerClient
 import com.example.runtime.AegisTvWallboardRenderer
+import com.example.runtime.KernelRemoteCommand
+import com.example.runtime.KernelRemoteCommandResult
 import com.example.runtime.LanTvServerStatus
 import com.example.runtime.TelemetryBrokerState
 import com.example.runtime.TelemetryBrokerStatus
@@ -121,6 +123,8 @@ data class StudioUiState(
     val kernelSnapshot: KernelSnapshot,
     val sdlcSnapshot: SdlcStateSnapshot,
     val selectedVTableName: String = "vtable_vt",
+    val showTvKernelDeck: Boolean = false,
+    val tvKernelLog: List<String> = emptyList(),
 
     // Copilot
     val threads: List<CopilotThread>,
@@ -257,6 +261,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                     selectView(target, fromRemote = true)
                 }
             },
+            onKernelCommand = { cmd -> executeRemoteKernelCommand(cmd) },
             onStatusChanged = { serverStatus ->
                 _uiState.update { it.copy(tvServerStatus = serverStatus) }
             },
@@ -280,6 +285,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             onRemoteFederationDelta = { deltaJson ->
                 mergeFederationDelta(deltaJson, "wss-broker-peer")
             },
+            onRemoteKernelCommand = { cmd -> executeRemoteKernelCommand(cmd) },
             onStatusChanged = { brokerStatus ->
                 _uiState.update { it.copy(telemetryBrokerStatus = brokerStatus) }
             },
@@ -557,24 +563,89 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(selectedVTableName = name) }
     }
 
+    fun setTvKernelDeckVisible(visible: Boolean) {
+        _uiState.update { it.copy(showTvKernelDeck = visible) }
+    }
+
     fun sendPiumartaMessage(receiverVt: String, selector: String, arg1: String?) {
         val output = kernel.send(receiverVt, selector, arg1?.takeIf { it.isNotBlank() })
+        val snap = kernel.snapshot()
+        val entry = "[${nowShort()}] $receiverVt $selector${arg1?.takeIf { it.isNotBlank() }?.let { "($it)" } ?: ""} => $output"
         _uiState.update {
             it.copy(
-                kernelSnapshot = kernel.snapshot(),
+                selectedVTableName = receiverVt,
+                kernelSnapshot = snap,
+                tvKernelLog = (listOf(entry) + it.tvKernelLog).take(16),
                 toastMessage = output,
             )
+        }
+        if (telemetryBrokerClient.isConnected()) {
+            telemetryBrokerClient.publishSnapshot(buildTvWallboardSnapshot(), "Kernel $receiverVt $selector")
         }
     }
 
     fun mutateTernarySlot(vtName: String, slotKey: String, value: String, state: TernaryState) {
         val msg = kernel.setTernarySlot(vtName, slotKey, value, state)
+        val snap = kernel.snapshot()
+        val entry = "[${nowShort()}] $vtName.$slotKey = $value (${state.symbol}) => $msg"
         _uiState.update {
             it.copy(
-                kernelSnapshot = kernel.snapshot(),
+                selectedVTableName = vtName,
+                kernelSnapshot = snap,
+                tvKernelLog = (listOf(entry) + it.tvKernelLog).take(16),
                 toastMessage = msg,
             )
         }
+        if (telemetryBrokerClient.isConnected()) {
+            telemetryBrokerClient.publishSnapshot(buildTvWallboardSnapshot(), "Slot $vtName.$slotKey=${state.symbol}")
+        }
+    }
+
+    fun executeRemoteKernelCommand(cmd: KernelRemoteCommand): KernelRemoteCommandResult {
+        val targetVt = cmd.vt.ifBlank { _uiState.value.selectedVTableName.ifBlank { "vtable_vt" } }
+        val action = cmd.action.lowercase(Locale.US)
+        val output = when (action) {
+            "slot" -> {
+                val tState = when (cmd.ternaryState.uppercase(Locale.US)) {
+                    "RESOLVED", "1", "+1" -> TernaryState.RESOLVED
+                    "UNBOUND", "0" -> TernaryState.UNBOUND
+                    "REJECTED", "-1" -> TernaryState.REJECTED
+                    "UNOBSERVED", "U" -> TernaryState.UNOBSERVED
+                    else -> TernaryState.RESOLVED
+                }
+                kernel.setTernarySlot(targetVt, cmd.slotKey.ifBlank { "tv_probe" }, cmd.slotValue.ifBlank { "active" }, tState)
+            }
+            "verify_all" -> {
+                val r1 = kernel.send("vtable_vt", "#verify", null)
+                val r2 = kernel.send("object_vt", "#status", null)
+                val r3 = kernel.send("AegisBridge_vt", "#verify_adapters", null)
+                "5-KNOT & BRIDGE VERIFY => $r1 | $r2 | $r3"
+            }
+            "compile_image" -> {
+                kernel.send("AegisBridge_vt", "#s_compileToImage", null)
+            }
+            else -> {
+                val sel = cmd.selector.ifBlank { "#status" }.let { if (it.startsWith("#")) it else "#$it" }
+                kernel.send(targetVt, sel, cmd.arg?.takeIf { it.isNotBlank() })
+            }
+        }
+        val snap = kernel.snapshot()
+        val entry = "[${nowShort()}] [TV] $targetVt ${if (action == "slot") "${cmd.slotKey}=${cmd.slotValue}" else cmd.selector} => $output"
+        _uiState.update {
+            it.copy(
+                selectedVTableName = targetVt,
+                kernelSnapshot = snap,
+                tvKernelLog = (listOf(entry) + it.tvKernelLog).take(16),
+                toastMessage = "TV Kernel: $output",
+            )
+        }
+        return KernelRemoteCommandResult(
+            ok = !output.startsWith("ERR", ignoreCase = true) && !output.contains("not found", ignoreCase = true),
+            output = output,
+            epoch = snap.epoch,
+            vtable = targetVt,
+            action = action,
+        )
     }
 
     // --- Self-Hosted Copilot ---
@@ -1216,7 +1287,66 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             pendingBpmnApprovals = st.bpmnInstances.count {
                 it.status == com.example.studio.bpmn.BpmnInstanceStatus.AWAITING_APPROVAL
             },
+            vtableHierarchy = selectVTableHierarchyForTv(kSnap),
         )
+    }
+
+    private fun selectVTableHierarchyForTv(kSnap: com.example.studio.kernel.KernelSnapshot): List<com.example.runtime.TvVTableNode> {
+        val priorityNames = linkedSetOf(
+            "object_vt",
+            "vtable_vt",
+            "symbol_vt",
+            "closure_vt",
+            "ternary_vt",
+            "ObjVfs_vt",
+            "SdlcKernel_vt",
+            "CasStorage_vt",
+            "TorOnionV3_vt",
+            "DualWorkflow_vt",
+            "LfsAppliance_vt",
+            "CopilotHub_vt",
+            "CleanRoomIngest_vt",
+            "KanbanBoard_vt",
+            "S3Mirror_vt",
+            "Federation_vt",
+            "BpmnEngine_vt",
+            "DmVerityUki_vt",
+            "CapGuard_vt",
+        )
+        val byName = kSnap.vtables.associateBy { it.name }
+        val ordered = buildList {
+            for (name in priorityNames) {
+                byName[name]?.let { add(it) }
+            }
+            // Include any dynamically hot-swapped / mounted vtables if room remains
+            for (vt in kSnap.vtables) {
+                if (size >= 22) break
+                if (vt.name !in priorityNames && (vt.parentName == "object_vt" || vt.parentName in priorityNames)) {
+                    add(vt)
+                }
+            }
+        }
+        return ordered.map { vt ->
+            val dominantSymbol = when {
+                vt.slots.any { it.state == com.example.studio.kernel.TernaryState.REJECTED } -> "-1"
+                vt.slots.any { it.state == com.example.studio.kernel.TernaryState.UNBOUND } -> "0"
+                vt.slots.any { it.state == com.example.studio.kernel.TernaryState.UNOBSERVED } -> "U"
+                else -> "1"
+            }
+            val firstSlotHint = vt.slots.firstOrNull()?.let { "${it.key}=${it.value}" }.orEmpty()
+            com.example.runtime.TvVTableNode(
+                name = vt.name,
+                parent = vt.parentName.orEmpty(),
+                vtPointer = vt.vtPointer,
+                domain = vt.domain,
+                slotCount = vt.slots.size,
+                methodCount = vt.methods.size,
+                sendCount = vt.sendCount,
+                epistemicSymbol = dominantSymbol,
+                isBootstrapKnot = vt.isBootstrapKnot,
+                telemetryHint = firstSlotHint,
+            )
+        }
     }
 
     private fun tvSummaryForView(view: StudioView, st: StudioUiState): String = when (view) {

@@ -1,4 +1,4 @@
-name: Deploy Aegis TV Wallboard to gh-pages
+name: Deploy Aegis Site & Diagrams to braechnov.github.io
 
 on:
   push:
@@ -12,34 +12,98 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
-  group: "aegis-gh-pages"
+  group: "aegis-braechnov-pages"
   cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
+  stage:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Stage and verify static TV wallboard bundle
+      - name: Stage and verify full Aegis site & architecture bundle
         run: |
           test -f docs/index.html
+          test -f docs/architecture.html
+          test -f docs/architecture/aegis_kernel_bootstrap_sequence.svg
+          test -f docs/architecture/aegis_kernel_bootstrap_sequence.md
+          test -f docs/architecture/aegis_metacircular_kernel_bootstrap.svg
+          test -f docs/architecture/aegis_metacircular_kernel_bootstrap_diagram.md
+          test -f docs/architecture/aegis_feature_tier_matrix.md
           rm -rf _site
           mkdir -p _site
-          cp docs/index.html _site/index.html
-          if [ -f docs/snapshot.json ]; then
-            cp docs/snapshot.json _site/snapshot.json
-          fi
-          if [ -f docs/tv-wallboard.html ]; then
-            cp docs/tv-wallboard.html _site/tv-wallboard.html
-          fi
+          cp -R docs/. _site/
           touch _site/.nojekyll
           ls -la _site
+          ls -la _site/architecture
 
-      - name: Deploy to gh-pages branch
+      - name: Upload staged site artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aegis-pages-site
+          path: ./_site
+          include-hidden-files: true
+          retention-days: 1
+
+  deploy-direct-user-pages:
+    name: Deploy directly to braechnov.github.io (GitHub Pages)
+    needs: stage
+    if: github.repository == 'braechnov/braechnov.github.io'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download staged site artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: aegis-pages-site
+          path: ./_site
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./_site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  publish-external-user-pages:
+    name: Publish to braechnov/braechnov.github.io (cross-repo)
+    needs: stage
+    if: github.repository != 'braechnov/braechnov.github.io'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download staged site artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: aegis-pages-site
+          path: ./_site
+
+      - name: Publish to braechnov/braechnov.github.io (main branch)
+        if: ${{ secrets.BRAECHNOV_PAGES_TOKEN != '' }}
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          personal_token: ${{ secrets.BRAECHNOV_PAGES_TOKEN }}
+          external_repository: braechnov/braechnov.github.io
+          publish_branch: main
+          publish_dir: ./_site
+          force_orphan: false
+          keep_files: false
+          enable_jekyll: false
+          commit_message: "deploy: publish Aegis wallboard & architecture docs (${{ github.sha }})"
+
+      - name: Fallback deploy to local gh-pages branch
+        if: ${{ secrets.BRAECHNOV_PAGES_TOKEN == '' }}
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -47,4 +111,10 @@ jobs:
           publish_dir: ./_site
           force_orphan: true
           enable_jekyll: false
-          commit_message: "deploy: publish Aegis TV wallboard (${{ github.sha }})"
+          commit_message: "deploy: publish Aegis wallboard & architecture docs (${{ github.sha }})"
+
+      - name: Notice when BRAECHNOV_PAGES_TOKEN is not configured
+        if: ${{ secrets.BRAECHNOV_PAGES_TOKEN == '' }}
+        run: |
+          echo "::notice title=braechnov.github.io token not set::Add a repository secret named BRAECHNOV_PAGES_TOKEN (PAT with Contents read/write on braechnov/braechnov.github.io) to publish directly to https://braechnov.github.io/, or push this repo directly to braechnov/braechnov.github.io."
+

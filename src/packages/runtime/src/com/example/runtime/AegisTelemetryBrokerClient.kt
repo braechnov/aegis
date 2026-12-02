@@ -59,6 +59,16 @@ sealed interface TelemetryBrokerInboundEvent {
     data class AutoCycleToggle(val enabled: Boolean) : TelemetryBrokerInboundEvent
     data class TelemetryFrame(val epoch: Int?, val activeChannel: Int?) : TelemetryBrokerInboundEvent
     data class FederationDelta(val deltaJson: String) : TelemetryBrokerInboundEvent
+    data class KernelCommand(
+        val commandId: String,
+        val action: String,
+        val vt: String,
+        val selector: String,
+        val arg: String?,
+        val slotKey: String,
+        val slotValue: String,
+        val ternaryState: String,
+    ) : TelemetryBrokerInboundEvent
     data class BrokerError(val message: String) : TelemetryBrokerInboundEvent
     data object Pong : TelemetryBrokerInboundEvent
     data class Unknown(val type: String) : TelemetryBrokerInboundEvent
@@ -111,6 +121,44 @@ object TelemetryBrokerProtocol {
         }.toString()
     }
 
+    fun encodeKernelCommand(
+        commandId: String,
+        action: String,
+        vt: String,
+        selector: String = "#status",
+        arg: String? = null,
+        slotKey: String = "tv_probe",
+        slotValue: String = "active",
+        ternaryState: String = "RESOLVED",
+    ): String = buildJsonObject {
+        put("type", "kernel.command")
+        put("commandId", commandId)
+        put("action", action)
+        put("vt", vt)
+        put("selector", selector)
+        if (!arg.isNullOrBlank()) put("arg", arg)
+        put("slotKey", slotKey)
+        put("slotValue", slotValue)
+        put("ternaryState", ternaryState)
+    }.toString()
+
+    fun encodeKernelResult(
+        commandId: String,
+        result: KernelRemoteCommandResult,
+        snapshot: TvWallboardSnapshot? = null,
+    ): String = buildJsonObject {
+        put("type", "kernel.result")
+        put("commandId", commandId)
+        put("ok", result.ok)
+        put("output", result.output)
+        put("epoch", result.epoch)
+        put("vtable", result.vtable)
+        put("action", result.action)
+        if (snapshot != null) {
+            put("payload", json.parseToJsonElement(AegisTvWallboardRenderer.renderJsonSnapshot(snapshot)).jsonObject)
+        }
+    }.toString()
+
     fun decodeInbound(rawText: String): TelemetryBrokerInboundEvent {
         val root = runCatching { json.parseToJsonElement(rawText).jsonObject }.getOrNull()
             ?: return TelemetryBrokerInboundEvent.Unknown("malformed")
@@ -153,6 +201,16 @@ object TelemetryBrokerProtocol {
                     TelemetryBrokerInboundEvent.Unknown("federation.delta:empty")
                 }
             }
+            "kernel.command" -> TelemetryBrokerInboundEvent.KernelCommand(
+                commandId = root["commandId"]?.jsonPrimitive?.content.orEmpty().ifBlank { "cmd-${System.currentTimeMillis()}" },
+                action = root["action"]?.jsonPrimitive?.content.orEmpty().ifBlank { "send" },
+                vt = root["vt"]?.jsonPrimitive?.content.orEmpty().ifBlank { "vtable_vt" },
+                selector = root["selector"]?.jsonPrimitive?.content.orEmpty().ifBlank { "#status" },
+                arg = root["arg"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() },
+                slotKey = root["slotKey"]?.jsonPrimitive?.content.orEmpty().ifBlank { "tv_probe" },
+                slotValue = root["slotValue"]?.jsonPrimitive?.content.orEmpty().ifBlank { "active" },
+                ternaryState = root["ternaryState"]?.jsonPrimitive?.content.orEmpty().ifBlank { "RESOLVED" },
+            )
             "pong" -> TelemetryBrokerInboundEvent.Pong
             "error" -> TelemetryBrokerInboundEvent.BrokerError(
                 message = root["message"]?.jsonPrimitive?.content ?: "Broker error",
@@ -184,6 +242,7 @@ class AegisTelemetryBrokerClient(
     private val onRemoteChannelRequested: (Int) -> Unit = {},
     private val onRemoteAutoCycleRequested: (Boolean) -> Unit = {},
     private val onRemoteFederationDelta: (String) -> Unit = {},
+    private val onRemoteKernelCommand: ((KernelRemoteCommand) -> KernelRemoteCommandResult)? = null,
     private val onStatusChanged: (TelemetryBrokerStatus) -> Unit = {},
 ) {
     private val okHttp = OkHttpClient.Builder()
@@ -399,6 +458,43 @@ class AegisTelemetryBrokerClient(
                         is TelemetryBrokerInboundEvent.FederationDelta -> {
                             onRemoteFederationDelta(event.deltaJson)
                             "Converged live peer epistemic federation delta"
+                        }
+                        is TelemetryBrokerInboundEvent.KernelCommand -> {
+                            val cmd = KernelRemoteCommand(
+                                action = event.action,
+                                vt = event.vt,
+                                selector = event.selector,
+                                arg = event.arg,
+                                slotKey = event.slotKey,
+                                slotValue = event.slotValue,
+                                ternaryState = event.ternaryState,
+                            )
+                            val handler = onRemoteKernelCommand
+                            val result = if (handler != null) {
+                                runCatching { handler(cmd) }.getOrElse { ex ->
+                                    KernelRemoteCommandResult(
+                                        ok = false,
+                                        output = "Kernel error: ${ex.message ?: ex.javaClass.simpleName}",
+                                        vtable = cmd.vt,
+                                        action = cmd.action,
+                                    )
+                                }
+                            } else {
+                                KernelRemoteCommandResult(
+                                    ok = false,
+                                    output = "No kernel handler attached on Android console",
+                                    vtable = cmd.vt,
+                                    action = cmd.action,
+                                )
+                            }
+                            val freshSnap = runCatching { snapshotProvider() }.getOrNull()
+                            val resFrame = TelemetryBrokerProtocol.encodeKernelResult(event.commandId, result, freshSnap)
+                            runCatching { webSocket.send(resFrame) }
+                            sentCount.incrementAndGet()
+                            if (freshSnap != null) {
+                                publishSnapshot(freshSnap, "TV Kernel: ${cmd.vt} ${cmd.selector}")
+                            }
+                            "Executed remote kernel ${cmd.action} on ${cmd.vt}"
                         }
                         is TelemetryBrokerInboundEvent.BrokerError ->
                             "Broker rejected frame: ${event.message}"

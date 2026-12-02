@@ -228,3 +228,73 @@ test("Broker enforces token auth and supports legacy Panasonic TV HTTP/XHR proxy
     await broker.stop();
   }
 });
+
+test("Broker executes standalone kernel.command and relays live kernel.command/result with Android console", async () => {
+  const broker = createTelemetryBroker({ host: "127.0.0.1", port: 0, heartbeatIntervalMs: 0 });
+  const { port } = await broker.start();
+
+  try {
+    // 1. Standalone TV wallboard sends kernel.command with no Android host -> broker responds locally
+    const tv = await connectRawWs(port);
+    tv.sendJson({ type: "hello", client: "aegis-tv-wallboard", channel: 5 });
+    await tv.nextMessage(); // welcome
+    await tv.nextMessage(); // initial telemetry
+
+    tv.sendJson({
+      type: "kernel.command",
+      commandId: "tv-cmd-1",
+      action: "send",
+      vt: "vtable_vt",
+      selector: "#status",
+    });
+    const res1 = await tv.nextMessage();
+    assert.equal(res1.type, "kernel.result");
+    assert.equal(res1.commandId, "tv-cmd-1");
+    assert.equal(res1.ok, true);
+    assert.equal(res1.vtable, "vtable_vt");
+    const tel1 = await tv.nextMessage();
+    assert.equal(tel1.type, "kernel.telemetry");
+    const vtNode = tel1.payload.vtableHierarchy.find((n) => n.name === "vtable_vt");
+    assert.ok(vtNode.sendCount > 22, "sendCount should increment after kernel.command");
+
+    // 2. When Android console attaches, kernel.command relays to Android and kernel.result returns to TV
+    const android = await connectRawWs(port);
+    android.sendJson({ type: "hello", client: "aegis-android-console", channel: 5 });
+    await android.nextMessage(); // welcome
+    await android.nextMessage(); // cached telemetry
+
+    tv.sendJson({
+      type: "kernel.command",
+      commandId: "tv-cmd-2",
+      action: "slot",
+      vt: "ternary_vt",
+      slotKey: "probe",
+      slotValue: "green",
+      ternaryState: "RESOLVED",
+    });
+    const relayedCmd = await android.nextMessage();
+    assert.equal(relayedCmd.type, "kernel.command");
+    assert.equal(relayedCmd.commandId, "tv-cmd-2");
+    assert.equal(relayedCmd.vt, "ternary_vt");
+
+    android.sendJson({
+      type: "kernel.result",
+      commandId: "tv-cmd-2",
+      ok: true,
+      output: "LIVE ANDROID: ternary_vt.probe = green (+1)",
+      epoch: 99,
+      vtable: "ternary_vt",
+      action: "slot",
+    });
+    const tvRes2 = await tv.nextMessage();
+    assert.equal(tvRes2.type, "kernel.result");
+    assert.equal(tvRes2.commandId, "tv-cmd-2");
+    assert.equal(tvRes2.epoch, 99);
+
+    tv.close();
+    android.close();
+  } finally {
+    await broker.stop();
+  }
+});
+
