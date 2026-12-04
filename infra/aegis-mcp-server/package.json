@@ -1,0 +1,15 @@
+{
+  "name": "@aegis/mcp-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Aegis MCP server for continuous development of workflows, META II metacompilers, COLA DSL compilers, dynamic APIs, and pure EventBus message dispatch",
+  "main": "./server.mjs",
+  "bin": {
+    "aegis-mcp": "./server.mjs"
+  },
+  "scripts": {
+    "start": "node ./server.mjs",
+    "test": "node --test ./mcp.test.mjs"
+  }
+}

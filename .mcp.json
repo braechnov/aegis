@@ -12,6 +12,15 @@
         "AWS_REGION": "eu-north-1",
         "AWS_DEFAULT_REGION": "eu-north-1"
       }
+    },
+    "aegis": {
+      "command": "node",
+      "args": [
+        "infra/aegis-mcp-server/server.mjs"
+      ],
+      "env": {
+        "AEGIS_WORKSPACE_ROOT": "."
+      }
     }
   }
 }

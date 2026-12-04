@@ -96,6 +96,7 @@ data class S3Config(
 /**
  * Local file-backed persistence adapter under `filesDir/aegis-workspace/`.
  */
+// TODO(aegis-pure-dispatch): Route java.io.File persistence strictly through capability-gated CasStorage_vt / S3Mirror_vt message dispatches
 class LocalFilePersistenceAdapter(
     context: Context,
 ) {
@@ -130,6 +131,7 @@ class LocalFilePersistenceAdapter(
  * AWS Signature Version 4 (AWS4-HMAC-SHA256) S3 HTTP client supporting AWS S3,
  * Cloudflare R2, MinIO, and Google Cloud Storage S3 interoperability endpoints.
  */
+// TODO(aegis-pure-dispatch): Move OkHttpClient transport and javax.crypto.Mac SigV4 signing behind thin-host VTable capability proxies on S3Mirror_vt
 class S3SigV4Client(
     val config: S3Config = S3Config.fromBuildConfig(),
 ) {

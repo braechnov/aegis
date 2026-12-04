@@ -140,6 +140,7 @@ fun fnv1a64Hex(input: String): String {
 class AegisGenesisKernel(
     private val s3Adapter: StudioPersistenceAdapter? = null,
 ) {
+    // TODO(aegis-pure-dispatch): Replace host LinkedHashMap objectStore/curieIndex/memoTable & FNV-1a/JSON host helpers with AssocCell chains + pure COLA message sends on sys.core:Namespace / AegisBridge_vt
     private val objectStore = LinkedHashMap<String, AegisObjectNode>()
     private val curieIndex = LinkedHashMap<String, String>()
     private val memoTable = LinkedHashMap<String, String>()

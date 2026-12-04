@@ -21,6 +21,7 @@ fun interface ColaObject {
 /**
  * Method implementation receiving the receiver as its first argument plus arguments.
  */
+// TODO(aegis-pure-dispatch): Replace Kotlin host ColaMethodFn lambdas with self-hosted COLA/META-II bytecode thunks dispatched through vtable_vt
 typealias ColaMethodFn = (self: ColaObject, args: Array<out Any?>) -> Any?
 
 data class MethodEntry(
@@ -63,6 +64,7 @@ open class EpochVTableDispatcher(
 
     private data class CachedMethod(val epoch: Int, val method: MethodEntry?)
 
+    // TODO(aegis-pure-dispatch): Replace host WeakHashMap dispatchCache with kernel-managed inline cache slots in vtable_vt
     private val dispatchCache = WeakHashMap<ColaObject, MutableMap<String, CachedMethod>>()
 
     var currentEpoch: Int = 1

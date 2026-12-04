@@ -103,6 +103,7 @@ class WorkspaceAndMastraEngine(
     private val sdlc: SdlcGovernanceEngine,
     private val persistence: StudioPersistenceAdapter,
 ) {
+    // TODO(aegis-pure-dispatch): Replace direct File/JSONObject workspace mutation & imperative step loops with MastraRuntime_vt / BpmnEngine_vt EventBus dispatches
     private val rootDir: File = File(context.filesDir, "aegis-workspace").apply { mkdirs() }
     private val workflowsKey = ".aegis-workflows.json"
     private val modelSyncKey = ".aegis-model-sync.json"

@@ -35,4 +35,8 @@
     <string name="cd_tv_prev_channel">Previous TV channel</string>
     <string name="cd_tv_next_channel">Next TV channel</string>
     <string name="cd_tv_hub">Open TV Interface and Panasonic Browser Broadcast controls</string>
+    <string name="cd_admin_area_picker">Switch Aegis Admin Area table in app bar</string>
+    <string name="cd_nav_admin_browser">Open Aegis Admin Tables and Unified API Browser</string>
+    <string name="cd_nav_tableau">Open Tableau Unified BI across Web, Android, and iOS</string>
+    <string name="cd_tableau_refresh">Refresh Tableau VizQL workbook</string>
 </resources>

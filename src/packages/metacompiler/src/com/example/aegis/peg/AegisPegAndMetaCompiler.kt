@@ -466,6 +466,7 @@ class AegisMetaCompiler {
         )
     }
 
+    // TODO(aegis-pure-dispatch): Replace native Kotlin Regex grammar extraction & string-template emitter with pure self-hosted MetaCompiler_vt VM message sends
     fun compileGrammarToEs6(grammar: String, inputExpr: String): String {
         val rules = Regex("""^\s*([A-Z][A-Z0-9_]*)\s*=\s*(.+?)\s*;""", setOf(RegexOption.MULTILINE, RegexOption.DOT_MATCHES_ALL))
             .findAll(grammar)

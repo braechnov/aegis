@@ -29,15 +29,24 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +60,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.distinctUntilChanged
+
+data class AegisAdminAreaNavItem(
+    val areaId: String,
+    val tableName: String,
+    val label: String,
+    val instanceCount: Int,
+)
 
 /**
  * Semantic color & shape tokens injected into [AegisSharedNavigationSidebar] so
@@ -92,6 +108,9 @@ fun AegisSharedNavigationSidebar(
     showCollapseButton: Boolean = false,
     onToggleCollapse: () -> Unit = {},
     dynamicSubtitleFor: (AegisNavModule) -> String = { it.subtitle },
+    adminAreas: List<AegisAdminAreaNavItem> = emptyList(),
+    selectedAdminAreaId: String = "",
+    onSelectAdminArea: (String) -> Unit = {},
     footerContent: (@Composable () -> Unit)? = null,
 ) {
     // Restore persisted scroll position when entering composition (e.g. drawer re-open / TV exit)
@@ -109,6 +128,27 @@ fun AegisSharedNavigationSidebar(
             .collect { offset -> onScrollOffsetChanged(offset) }
     }
 
+    var filterQuery by rememberSaveable { mutableStateOf("") }
+    val trimmedQuery = filterQuery.trim().lowercase()
+    val filteredModules = if (trimmedQuery.isEmpty()) {
+        modules
+    } else {
+        modules.filter {
+            it.title.lowercase().contains(trimmedQuery) ||
+                it.subtitle.lowercase().contains(trimmedQuery) ||
+                it.id.lowercase().contains(trimmedQuery) ||
+                it.domain.label.lowercase().contains(trimmedQuery)
+        }
+    }
+    val filteredAdminAreas = if (trimmedQuery.isEmpty()) {
+        adminAreas
+    } else {
+        adminAreas.filter {
+            it.label.lowercase().contains(trimmedQuery) ||
+                it.tableName.lowercase().contains(trimmedQuery) ||
+                it.areaId.lowercase().contains(trimmedQuery)
+        }
+    }
     val activeDomain = modules.firstOrNull { it.id == activeModuleId }?.domain
 
     Column(
@@ -159,13 +199,124 @@ fun AegisSharedNavigationSidebar(
             }
         }
 
+        // Aegis Filter Navigator search field
+        OutlinedTextField(
+            value = filterQuery,
+            onValueChange = { filterQuery = it },
+            singleLine = true,
+            placeholder = {
+                Text(
+                    text = "Filter navigator & admin tables…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.mutedText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Rounded.Search,
+                    contentDescription = "Filter navigator",
+                    tint = colors.mutedText,
+                    modifier = Modifier.size(16.dp),
+                )
+            },
+            trailingIcon = {
+                if (filterQuery.isNotEmpty()) {
+                    IconButton(
+                        onClick = { filterQuery = "" },
+                        modifier = Modifier.defaultMinSize(minWidth = 40.dp, minHeight = 40.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Clear filter",
+                            tint = colors.mutedText,
+                            modifier = Modifier.size(15.dp),
+                        )
+                    }
+                }
+            },
+            shape = colors.itemShape,
+            textStyle = MaterialTheme.typography.bodySmall.copy(color = colors.primaryText),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = colors.activeAccent,
+                unfocusedBorderColor = colors.hairline,
+                focusedContainerColor = colors.surfaceSubtle,
+                unfocusedContainerColor = colors.surfaceSubtle,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("aegis_filter_navigator"),
+        )
+
+        // Independent Aegis Admin Areas (Table-backed sections)
+        if (filteredAdminAreas.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "ADMIN TABLES (AEGIS)",
+                    fontFamily = colors.monoFontFamily,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.mutedText,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                )
+                filteredAdminAreas.forEach { area ->
+                    val selected = area.areaId == selectedAdminAreaId && activeModuleId == "admin_browser"
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(colors.itemShape)
+                            .background(if (selected) colors.activeContainer else colors.surfaceSubtle.copy(alpha = 0.5f))
+                            .border(1.dp, if (selected) colors.activeAccent else colors.hairline, colors.itemShape)
+                            .clickable { onSelectAdminArea(area.areaId) }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .testTag("nav_admin_area_${area.areaId}"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.TableChart,
+                            contentDescription = null,
+                            tint = if (selected) colors.activeAccent else colors.mutedText,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = area.label,
+                                fontFamily = colors.monoFontFamily,
+                                fontSize = 11.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (selected) colors.activeAccent else colors.primaryText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = area.tableName,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.mutedText,
+                                maxLines = 1,
+                            )
+                        }
+                        Text(
+                            text = area.instanceCount.toString(),
+                            fontFamily = colors.monoFontFamily,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (selected) colors.activeAccent else colors.mutedText,
+                        )
+                    }
+                }
+            }
+        }
+
         HorizontalDivider(thickness = 1.dp, color = colors.hairline)
 
         // 4 Domain Groups: Kernel, Storage, Workflows, SDLC
         AegisNavDomain.entries.forEachIndexed { domainIndex, domain ->
-            val domainModules = modules.filter { it.domain == domain }
+            val domainModules = filteredModules.filter { it.domain == domain }
             if (domainModules.isNotEmpty()) {
-                val isExpanded = domain in sidebarState.expandedDomains
+                val isExpanded = trimmedQuery.isNotEmpty() || (domain in sidebarState.expandedDomains)
                 val containsActive = activeDomain == domain
 
                 AegisNavigationDomainSection(

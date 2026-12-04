@@ -46,6 +46,19 @@ val PlusJakartaSansFamily = FontFamily(
     Font(R.font.plus_jakarta_sans, FontWeight.Bold),
 )
 
+val RobotoFontFamily = FontFamily(
+    Font(R.font.roboto, FontWeight.Normal),
+    Font(R.font.roboto, FontWeight.Medium),
+    Font(R.font.roboto, FontWeight.SemiBold),
+    Font(R.font.roboto, FontWeight.Bold),
+)
+
+val RobotoMonoFontFamily = FontFamily(
+    Font(R.font.roboto_mono, FontWeight.Normal),
+    Font(R.font.roboto_mono, FontWeight.Medium),
+    Font(R.font.roboto_mono, FontWeight.Bold),
+)
+
 val PublicSansFamily = FontFamily(
     Font(R.font.public_sans, FontWeight.Normal),
     Font(R.font.public_sans, FontWeight.Medium),
@@ -85,50 +98,50 @@ data class AegisSemanticPalette(
 
 private val AegisLightPalette = AegisSemanticPalette(
     isDark = false,
-    canvasBg = Color(0xFFFAFAFA),
+    canvasBg = Color(0xFFF8F9FA),
     surface = Color(0xFFFFFFFF),
-    surfaceSubtle = Color(0xFFF4F4F5),
-    hairline = Color(0xFFE4E4E7),
-    hairlineStrong = Color(0xFFD4D4D8),
-    inkPrimary = Color(0xFF09090B),
-    inkSecondary = Color(0xFF3F3F46),
-    inkMuted = Color(0xFF71717A),
-    accent = Color(0xFF1D4ED8),
-    accentSubtle = Color(0xFFEFF6FF),
-    pass = Color(0xFF047857),
-    passSubtle = Color(0xFFECFDF5),
-    warn = Color(0xFFB45309),
-    warnSubtle = Color(0xFFFFFBEB),
-    fail = Color(0xFFB91C1C),
-    failSubtle = Color(0xFFFEF2F2),
-    m3Color = Color(0xFF1D4ED8),
-    m2Color = Color(0xFF0F766E),
-    m1Color = Color(0xFFB45309),
-    m0Color = Color(0xFF6D28D9),
+    surfaceSubtle = Color(0xFFF1F3F4),
+    hairline = Color(0xFFDADCE0),
+    hairlineStrong = Color(0xFFBDC1C6),
+    inkPrimary = Color(0xFF202124),
+    inkSecondary = Color(0xFF3C4043),
+    inkMuted = Color(0xFF5F6368),
+    accent = Color(0xFF1A73E8),
+    accentSubtle = Color(0xFFE8F0FE),
+    pass = Color(0xFF1E8E3E),
+    passSubtle = Color(0xFFE6F4EA),
+    warn = Color(0xFFB06000),
+    warnSubtle = Color(0xFFFEF7E0),
+    fail = Color(0xFFD93025),
+    failSubtle = Color(0xFFFCE8E6),
+    m3Color = Color(0xFF1A73E8),
+    m2Color = Color(0xFF137333),
+    m1Color = Color(0xFFB06000),
+    m0Color = Color(0xFF8430CE),
 )
 
 private val AegisDarkPalette = AegisSemanticPalette(
     isDark = true,
-    canvasBg = Color(0xFF09090B),
-    surface = Color(0xFF111114),
-    surfaceSubtle = Color(0xFF18181B),
-    hairline = Color(0xFF27272A),
-    hairlineStrong = Color(0xFF3F3F46),
-    inkPrimary = Color(0xFFF4F4F5),
-    inkSecondary = Color(0xFFD4D4D8),
-    inkMuted = Color(0xFFA1A1AA),
-    accent = Color(0xFF60A5FA),
-    accentSubtle = Color(0xFF172554),
-    pass = Color(0xFF34D399),
-    passSubtle = Color(0xFF064E3B),
-    warn = Color(0xFFFBBF24),
-    warnSubtle = Color(0xFF451A03),
-    fail = Color(0xFFF87171),
-    failSubtle = Color(0xFF450A0A),
-    m3Color = Color(0xFF60A5FA),
-    m2Color = Color(0xFF2DD4BF),
-    m1Color = Color(0xFFFBBF24),
-    m0Color = Color(0xFFA78BFA),
+    canvasBg = Color(0xFF0E131A),
+    surface = Color(0xFF18202C),
+    surfaceSubtle = Color(0xFF202938),
+    hairline = Color(0xFF333D4B),
+    hairlineStrong = Color(0xFF4B586B),
+    inkPrimary = Color(0xFFE8EAED),
+    inkSecondary = Color(0xFFBDC1C6),
+    inkMuted = Color(0xFF9AA0A6),
+    accent = Color(0xFF8AB4F8),
+    accentSubtle = Color(0xFF1D3557),
+    pass = Color(0xFF81C995),
+    passSubtle = Color(0xFF143822),
+    warn = Color(0xFFFDD663),
+    warnSubtle = Color(0xFF3F2E07),
+    fail = Color(0xFFF28B82),
+    failSubtle = Color(0xFF471B17),
+    m3Color = Color(0xFF8AB4F8),
+    m2Color = Color(0xFF78D9EC),
+    m1Color = Color(0xFFFDD663),
+    m0Color = Color(0xFFC58AF9),
 )
 
 val LocalAegisPalette = staticCompositionLocalOf { AegisLightPalette }
@@ -136,6 +149,8 @@ val LocalAegisPalette = staticCompositionLocalOf { AegisLightPalette }
 private val AegisLightColorScheme = lightColorScheme(
     primary = AegisLightPalette.accent,
     onPrimary = Color.White,
+    primaryContainer = AegisLightPalette.accentSubtle,
+    onPrimaryContainer = Color(0xFF174EA6),
     secondary = AegisLightPalette.m2Color,
     onSecondary = Color.White,
     tertiary = AegisLightPalette.m1Color,
@@ -153,9 +168,11 @@ private val AegisLightColorScheme = lightColorScheme(
 
 private val AegisDarkColorScheme = darkColorScheme(
     primary = AegisDarkPalette.accent,
-    onPrimary = Color(0xFF09090B),
+    onPrimary = Color(0xFF0E131A),
+    primaryContainer = AegisDarkPalette.accentSubtle,
+    onPrimaryContainer = Color(0xFFD2E3FC),
     secondary = AegisDarkPalette.m2Color,
-    onSecondary = Color(0xFF09090B),
+    onSecondary = Color(0xFF0E131A),
     tertiary = AegisDarkPalette.m1Color,
     background = AegisDarkPalette.canvasBg,
     onBackground = AegisDarkPalette.inkPrimary,
@@ -166,63 +183,69 @@ private val AegisDarkColorScheme = darkColorScheme(
     outline = AegisDarkPalette.hairline,
     outlineVariant = AegisDarkPalette.hairlineStrong,
     error = AegisDarkPalette.fail,
-    onError = Color(0xFF09090B),
+    onError = Color(0xFF0E131A),
 )
 
 val AegisTypography = Typography(
     headlineMedium = TextStyle(
         fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 20.sp,
-        lineHeight = 26.sp,
-        letterSpacing = (-0.3).sp,
+        fontSize = 21.sp,
+        lineHeight = 27.sp,
+        letterSpacing = (-0.25).sp,
     ),
     titleLarge = TextStyle(
         fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 17.sp,
-        lineHeight = 23.sp,
-        letterSpacing = (-0.2).sp,
+        fontSize = 18.sp,
+        lineHeight = 24.sp,
+        letterSpacing = (-0.15).sp,
     ),
     titleMedium = TextStyle(
         fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
-        lineHeight = 20.sp,
+        lineHeight = 21.sp,
     ),
     titleSmall = TextStyle(
-        fontFamily = PlusJakartaSansFamily,
+        fontFamily = RobotoFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 13.sp,
         lineHeight = 18.sp,
     ),
     bodyLarge = TextStyle(
-        fontFamily = PublicSansFamily,
+        fontFamily = RobotoFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp,
     ),
     bodyMedium = TextStyle(
-        fontFamily = PublicSansFamily,
+        fontFamily = RobotoFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 13.sp,
         lineHeight = 19.sp,
     ),
     bodySmall = TextStyle(
-        fontFamily = PublicSansFamily,
+        fontFamily = RobotoFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
         lineHeight = 17.sp,
     ),
+    labelLarge = TextStyle(
+        fontFamily = RobotoFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+    ),
     labelMedium = TextStyle(
-        fontFamily = JetBrainsMonoFamily,
+        fontFamily = RobotoMonoFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 15.sp,
         fontFeatureSettings = "tnum",
     ),
     labelSmall = TextStyle(
-        fontFamily = JetBrainsMonoFamily,
+        fontFamily = RobotoMonoFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 10.sp,
         lineHeight = 14.sp,
@@ -231,7 +254,7 @@ val AegisTypography = Typography(
 )
 
 val AegisMonoStyle = TextStyle(
-    fontFamily = JetBrainsMonoFamily,
+    fontFamily = RobotoMonoFontFamily,
     fontWeight = FontWeight.Normal,
     fontSize = 12.sp,
     lineHeight = 17.sp,
@@ -239,14 +262,14 @@ val AegisMonoStyle = TextStyle(
 )
 
 val AegisMonoSmallStyle = TextStyle(
-    fontFamily = JetBrainsMonoFamily,
+    fontFamily = RobotoMonoFontFamily,
     fontWeight = FontWeight.Medium,
     fontSize = 11.sp,
     lineHeight = 15.sp,
     fontFeatureSettings = "tnum",
 )
 
-val AegisCardShape = RoundedCornerShape(4.dp)
+val AegisCardShape = RoundedCornerShape(10.dp)
 
 @Composable
 fun AegisTheme(

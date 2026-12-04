@@ -207,7 +207,87 @@ export function createTelemetryBroker(options = {}) {
     lastFederationDelta: null,
     framesIngested: 0,
     commandsRelayed: 0,
+    unifiedEvents: [],
+    unifiedEventSeq: 0,
   };
+
+  function recordUnifiedEvent(evt) {
+    state.unifiedEventSeq += 1;
+    const entry = {
+      id: `broker-evt-${String(state.unifiedEventSeq).padStart(5, "0")}`,
+      timestampIso: new Date().toISOString(),
+      ...evt,
+    };
+    state.unifiedEvents.unshift(entry);
+    if (state.unifiedEvents.length > 100) state.unifiedEvents.length = 100;
+    return entry;
+  }
+
+  function buildTableauWorkbook(opts = {}) {
+    const platform = ["web", "android", "ios"].includes(String(opts.platform || "").toLowerCase())
+      ? String(opts.platform).toLowerCase()
+      : "web";
+    const dataSource = String(opts.dataSource || "kernel_vtables");
+    const markType = String(opts.markType || "bar");
+    const aggregation = String(opts.aggregation || "sum");
+    const vtables = Array.isArray(state.lastTelemetry.vtableHierarchy) ? state.lastTelemetry.vtableHierarchy : [];
+    const points = vtables.slice(0, 10).map((vt) => ({
+      key: vt.name,
+      label: String(vt.name).replace(/_vt$/, ""),
+      value: Number(vt.sendCount || 0),
+      count: Number(vt.methodCount || 0) + Number(vt.slotCount || 0),
+      colorCategory: vt.domain || "Kernel",
+      detail: `parent=${vt.parent || "nil"} · sends=${vt.sendCount || 0}`,
+    }));
+    const rawCanonical = `${dataSource}|${markType}|${aggregation}|${state.lastTelemetry.piumartaEpoch || 1}|${points.map((p) => `${p.key}:${p.value}`).join(";")}`;
+    const parityHash = crypto.createHash("sha256").update(rawCanonical).digest("hex").slice(0, 12);
+    const activeSheet = {
+      id: "sheet_active_viz",
+      title: `VizQL: ${dataSource} · ${aggregation.toUpperCase()}(sendCount)`,
+      dataSource,
+      markType,
+      aggregation,
+      points,
+    };
+    const sheets = [
+      activeSheet,
+      {
+        id: "sheet_eventbus_trend",
+        title: "AegisEventBus Pure Dispatch Velocity",
+        dataSource: "eventbus_stream",
+        markType: "trend_line",
+        aggregation: "count",
+        points: state.unifiedEvents.slice(0, 8).map((e, i) => ({
+          key: e.id || `evt-${i}`,
+          label: `${e.module}.${e.selector}`,
+          value: i + 1,
+          count: 1,
+          colorCategory: e.module || "kernel",
+          detail: e.output || "",
+        })),
+      },
+    ];
+    const frameworks = {
+      web: "Self-Contained ES5 + SVG SPA",
+      android: "Jetpack Compose (M3)",
+      ios: "SwiftUI + Charts Declarative Spec",
+    };
+    return {
+      workbookId: "aegis-unified-tableau",
+      title: "Tableau Unified BI · Web · Android · iOS",
+      schemaVersion: "aegis.tableau.workbook/v1",
+      targetPlatform: platform,
+      epoch: Number(state.lastTelemetry.piumartaEpoch || 1),
+      supportedPlatforms: ["web", "android", "ios"],
+      activeSheet,
+      sheets,
+      surfaceDescriptor: {
+        platform,
+        uiFramework: frameworks[platform],
+        parityHash,
+      },
+    };
+  }
 
   function isAuthorized(req, parsedUrl) {
     if (!authToken) return true;
@@ -455,6 +535,69 @@ export function createTelemetryBroker(options = {}) {
       return { ok: true, type: "kernel.result", commandId: msg.commandId || "" };
     }
 
+    if (type === "unified.dispatch") {
+      const commandId = String(msg.commandId || `uni-${Date.now()}`);
+      const moduleName = String(msg.module || "kernel").toLowerCase();
+      const selector = String(msg.selector || "send");
+      const params = (msg.params && typeof msg.params === "object") ? msg.params : {};
+      const source = String(msg.source || "telemetry-broker");
+
+      const androidPeers = Array.from(clients).filter(
+        (p) => p !== senderPeer && !p.closed && !p.socket.destroyed && p.clientName === "aegis-android-console"
+      );
+      if (androidPeers.length > 0) {
+        state.commandsRelayed += 1;
+        const relayFrame = { type: "unified.dispatch", commandId, module: moduleName, selector, params, source };
+        for (const ap of androidPeers) sendJson(ap, relayFrame);
+        const evt = recordUnifiedEvent({ module: moduleName, selector, source, relayed: androidPeers.length, ok: true });
+        return { ok: true, type: "unified.dispatch", relayed: androidPeers.length, commandId, eventId: evt.id };
+      }
+
+      const nextEpoch = Number(state.lastTelemetry.piumartaEpoch || 1) + 1;
+      state.lastTelemetry = { ...state.lastTelemetry, piumartaEpoch: nextEpoch, timestampIso: new Date().toISOString() };
+      state.commandsRelayed += 1;
+      const receiver = String(params.receiver || params.vt || moduleName);
+      const output = `[BROKER UNIFIED API] ${moduleName}.${selector}(${receiver}) => DISPATCHED via EventBus · epoch #${nextEpoch}`;
+      const evt = recordUnifiedEvent({ module: moduleName, receiver, selector, source, ok: true, output, epoch: nextEpoch });
+      const resultFrame = {
+        type: "unified.result",
+        commandId,
+        ok: true,
+        module: moduleName,
+        selector,
+        output,
+        epoch: nextEpoch,
+        eventId: evt.id,
+      };
+      if (senderPeer) sendJson(senderPeer, resultFrame);
+      broadcast(resultFrame, senderPeer);
+      return resultFrame;
+    }
+
+    if (type === "unified.result") {
+      state.commandsRelayed += 1;
+      broadcast(msg, senderPeer);
+      return { ok: true, type: "unified.result", commandId: msg.commandId || "" };
+    }
+
+    if (type === "tableau.query") {
+      const queryId = String(msg.queryId || `viz-${Date.now()}`);
+      const workbook = buildTableauWorkbook({
+        platform: msg.platform,
+        dataSource: msg.dataSource,
+        markType: msg.markType,
+        aggregation: msg.aggregation,
+      });
+      const resultFrame = {
+        type: "tableau.result",
+        queryId,
+        ok: true,
+        workbook,
+      };
+      if (senderPeer) sendJson(senderPeer, resultFrame);
+      return resultFrame;
+    }
+
     return { ok: false, error: `Unsupported message type: ${type || "<empty>"}` };
   }
 
@@ -547,6 +690,49 @@ export function createTelemetryBroker(options = {}) {
       }
 
       writeHttpJson(res, 405, { ok: false, error: "Method Not Allowed" });
+      return;
+    }
+
+    if (pathname === "/v1/unified/events" && req.method === "GET") {
+      if (!isAuthorized(req, parsedUrl)) {
+        writeHttpJson(res, 401, { ok: false, error: "Unauthorized: valid broker token required" });
+        return;
+      }
+      writeHttpJson(res, 200, { ok: true, totalDispatches: state.unifiedEventSeq, events: state.unifiedEvents });
+      return;
+    }
+
+    if (pathname === "/v1/unified/dispatch" && req.method === "POST") {
+      if (!isAuthorized(req, parsedUrl)) {
+        writeHttpJson(res, 401, { ok: false, error: "Unauthorized: valid broker token required" });
+        return;
+      }
+      let raw = "";
+      req.on("data", (c) => { raw += c.toString("utf8"); });
+      req.on("end", () => {
+        try {
+          const parsed = JSON.parse(raw || "{}");
+          const out = handleMessageObject({ type: "unified.dispatch", ...parsed }, null);
+          writeHttpJson(res, out.ok ? 200 : 400, out);
+        } catch {
+          writeHttpJson(res, 400, { ok: false, error: "Malformed JSON body" });
+        }
+      });
+      return;
+    }
+
+    if (pathname === "/v1/tableau" && req.method === "GET") {
+      if (!isAuthorized(req, parsedUrl)) {
+        writeHttpJson(res, 401, { ok: false, error: "Unauthorized: valid broker token required" });
+        return;
+      }
+      const workbook = buildTableauWorkbook({
+        platform: parsedUrl.searchParams.get("platform") || "web",
+        dataSource: parsedUrl.searchParams.get("dataSource") || "kernel_vtables",
+        markType: parsedUrl.searchParams.get("markType") || "bar",
+        aggregation: parsedUrl.searchParams.get("aggregation") || "sum",
+      });
+      writeHttpJson(res, 200, { ok: true, workbook });
       return;
     }
 

@@ -20,8 +20,11 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 
 data class KernelRemoteCommand(
     val action: String = "send",
@@ -69,11 +72,13 @@ class AegisLanTvServer(
     private val snapshotProvider: () -> TvWallboardSnapshot,
     private val onChannelRequested: (Int) -> Unit = {},
     private val onKernelCommand: ((KernelRemoteCommand) -> KernelRemoteCommandResult)? = null,
+    private val unifiedApi: AegisUnifiedApi? = null,
     private val onStatusChanged: (LanTvServerStatus) -> Unit = {},
 ) {
     private val running = AtomicBoolean(false)
     private val requestCounter = AtomicInteger(0)
 
+    // TODO(aegis-pure-dispatch): Isolate java.net.ServerSocket/Socket blocking I/O behind pure AegisEventBus channel messages routed via TvConsole_vt / ApiGateway_vt
     @Volatile
     private var serverSocket: ServerSocket? = null
 
@@ -275,7 +280,7 @@ class AegisLanTvServer(
                     return
                 }
 
-                if (method != "GET" && method != "HEAD" && !(method == "POST" && normalizedPath == "/api/kernel")) {
+                if (method != "GET" && method != "HEAD" && !(method == "POST" && (normalizedPath == "/api/kernel" || normalizedPath.startsWith("/api/v1/")))) {
                     writeResponse(sock, 405, "Method Not Allowed", "text/plain; charset=utf-8", "Method Not Allowed", method == "HEAD")
                     return
                 }
@@ -353,6 +358,90 @@ class AegisLanTvServer(
                         }
                         writeResponse(sock, 200, "OK", "application/json; charset=utf-8", bodyJson, method == "HEAD")
                     }
+                    "/api/v1/schema" -> {
+                        val json = unifiedApi?.describeSchemaJson()
+                            ?: """{"ok":false,"error":"Unified API gateway is not attached"}"""
+                        writeResponse(sock, 200, "OK", "application/json; charset=utf-8", json, method == "HEAD")
+                    }
+                    "/api/v1/tables" -> {
+                        val res = unifiedApi?.dispatch("persistence", "list_tables", source = "lan-http")
+                        val json = res?.dataJson ?: """{"adminAreas":[]}"""
+                        writeResponse(sock, 200, "OK", "application/json; charset=utf-8", json, method == "HEAD")
+                    }
+                    "/api/v1/events" -> {
+                        val json = unifiedApi?.exportEventsJson(60)
+                            ?: """{"totalDispatches":0,"events":[]}"""
+                        writeResponse(sock, 200, "OK", "application/json; charset=utf-8", json, method == "HEAD")
+                    }
+                    "/api/v1/todos" -> {
+                        val json = unifiedApi?.exportNativeTodosJson()
+                            ?: """{"count":0,"items":[]}"""
+                        writeResponse(sock, 200, "OK", "application/json; charset=utf-8", json, method == "HEAD")
+                    }
+                    "/api/v1/tower" -> {
+                        val api = unifiedApi
+                        if (api == null) {
+                            writeResponse(sock, 503, "Service Unavailable", "application/json; charset=utf-8", """{"allStagesVerified":false,"error":"Unified API gateway is not attached"}""", method == "HEAD")
+                        } else {
+                            val qp = parseQueryParams(query)
+                            qp["target"]?.takeIf { it.isNotBlank() }?.let { rawTarget ->
+                                api.runCircularTower(com.example.metacompiler.NativeBinaryTarget.parse(rawTarget))
+                            }
+                            writeResponse(sock, 200, "OK", "application/json; charset=utf-8", api.exportCircularTowerJson(), method == "HEAD")
+                        }
+                    }
+                    "/tableau" -> {
+                        val api = unifiedApi
+                        if (api == null) {
+                            writeResponse(sock, 503, "Service Unavailable", "text/plain; charset=utf-8", "Unified API gateway not attached", method == "HEAD")
+                        } else {
+                            val qp = parseQueryParams(query)
+                            val platform = TableauClientPlatform.parse(qp["platform"] ?: "web")
+                            val tQuery = TableauQueryRequest(
+                                dataSource = qp["dataSource"]?.ifBlank { null } ?: "kernel_vtables",
+                                markType = TableauMarkType.parse(qp["markType"]),
+                                aggregation = TableauAggregation.parse(qp["aggregation"]),
+                                searchFilter = qp["searchFilter"].orEmpty(),
+                                crossFilterKey = qp["crossFilterKey"]?.takeIf { it.isNotBlank() },
+                            )
+                            val wb = api.tableauEngine.executeQuery(tQuery, platform)
+                            val html = api.tableauEngine.renderTableauWebHtml(wb)
+                            writeResponse(sock, 200, "OK", "text/html; charset=utf-8", html, method == "HEAD")
+                        }
+                    }
+                    "/api/v1/tableau" -> {
+                        val api = unifiedApi
+                        if (api == null) {
+                            writeResponse(sock, 503, "Service Unavailable", "application/json; charset=utf-8", """{"ok":false,"error":"Unified API gateway not attached"}""", method == "HEAD")
+                        } else {
+                            val qp = parseQueryParams(query)
+                            val platform = TableauClientPlatform.parse(qp["platform"] ?: "android")
+                            val tQuery = TableauQueryRequest(
+                                dataSource = qp["dataSource"]?.ifBlank { null } ?: "kernel_vtables",
+                                markType = TableauMarkType.parse(qp["markType"]),
+                                aggregation = TableauAggregation.parse(qp["aggregation"]),
+                                searchFilter = qp["searchFilter"].orEmpty(),
+                                crossFilterKey = qp["crossFilterKey"]?.takeIf { it.isNotBlank() },
+                            )
+                            val payload = api.tableauEngine.exportWorkbookJson(platform, tQuery)
+                            writeResponse(sock, 200, "OK", "application/json; charset=utf-8", payload, method == "HEAD")
+                        }
+                    }
+                    "/api/v1/dispatch" -> {
+                        val api = unifiedApi
+                        if (api == null) {
+                            writeResponse(sock, 503, "Service Unavailable", "application/json; charset=utf-8", """{"ok":false,"error":"Unified API gateway not attached"}""", method == "HEAD")
+                        } else {
+                            val reqJson = parseJsonObjectSafe(requestBody)
+                            val mod = reqJson["module"]?.jsonPrimitive?.content ?: "kernel"
+                            val sel = reqJson["selector"]?.jsonPrimitive?.content ?: "status"
+                            val src = reqJson["source"]?.jsonPrimitive?.content ?: "http-unified-api"
+                            val paramsObj = runCatching { reqJson["params"]?.jsonObject }.getOrNull() ?: buildJsonObject { }
+                            val result = api.dispatch(module = mod, selector = sel, params = paramsObj, source = src)
+                            val payload = formatUnifiedResultJson(result)
+                            writeResponse(sock, 200, "OK", "application/json; charset=utf-8", payload, method == "HEAD")
+                        }
+                    }
                     "/assets/d3.min.js" -> {
                         writeResponse(
                             sock,
@@ -367,7 +456,23 @@ class AegisLanTvServer(
                         writeResponse(sock, 204, "No Content", "image/x-icon", "", headOnly = true)
                     }
                     else -> {
-                        writeResponse(sock, 404, "Not Found", "text/plain; charset=utf-8", "Not Found: $normalizedPath", method == "HEAD")
+                        val api = unifiedApi
+                        val dynamicParams = if (requestBody.isNotBlank()) parseJsonObjectSafe(requestBody) else buildJsonObject {
+                            query.split("&").forEach { kv ->
+                                val idx = kv.indexOf('=')
+                                if (idx > 0) {
+                                    val k = runCatching { URLDecoder.decode(kv.substring(0, idx), "UTF-8") }.getOrDefault(kv.substring(0, idx))
+                                    val v = runCatching { URLDecoder.decode(kv.substring(idx + 1), "UTF-8") }.getOrDefault(kv.substring(idx + 1))
+                                    put(k, v)
+                                }
+                            }
+                        }
+                        val dynamicResult = api?.invokeDynamicRoute(normalizedPath, dynamicParams)
+                        if (dynamicResult != null) {
+                            writeResponse(sock, 200, "OK", "application/json; charset=utf-8", formatUnifiedResultJson(dynamicResult), method == "HEAD")
+                        } else {
+                            writeResponse(sock, 404, "Not Found", "text/plain; charset=utf-8", "Not Found: $normalizedPath", method == "HEAD")
+                        }
                     }
                 }
             } catch (ex: Exception) {
@@ -452,6 +557,39 @@ class AegisLanTvServer(
             slotValue = (params["slotValue"] ?: params["value"])?.trim().orEmpty().ifEmpty { "active" },
             ternaryState = (params["ternaryState"] ?: params["state"])?.trim().orEmpty().ifEmpty { "RESOLVED" },
         )
+    }
+
+    private fun parseQueryParams(query: String): Map<String, String> =
+        query.split("&")
+            .mapNotNull { kv ->
+                val idx = kv.indexOf('=')
+                if (idx > 0) {
+                    val k = runCatching { URLDecoder.decode(kv.substring(0, idx), "UTF-8") }.getOrDefault(kv.substring(0, idx))
+                    val v = runCatching { URLDecoder.decode(kv.substring(idx + 1), "UTF-8") }.getOrDefault(kv.substring(idx + 1))
+                    k to v
+                } else null
+            }
+            .toMap()
+
+    private fun parseJsonObjectSafe(raw: String): JsonObject {
+        if (raw.isBlank()) return buildJsonObject { }
+        return runCatching { Json { ignoreUnknownKeys = true }.parseToJsonElement(raw).jsonObject }
+            .getOrElse { buildJsonObject { } }
+    }
+
+    private fun formatUnifiedResultJson(result: UnifiedDispatchResult): String {
+        val rawData = result.dataJson.trim().takeIf { it.startsWith("{") || it.startsWith("[") } ?: "{}"
+        return buildString {
+            append("{")
+            append("\"ok\":").append(result.ok).append(",")
+            append("\"module\":\"").append(AegisTvWallboardRenderer.escapeJson(result.module)).append("\",")
+            append("\"selector\":\"").append(AegisTvWallboardRenderer.escapeJson(result.selector)).append("\",")
+            append("\"output\":\"").append(AegisTvWallboardRenderer.escapeJson(result.output)).append("\",")
+            append("\"epoch\":").append(result.epoch).append(",")
+            append("\"eventId\":\"").append(AegisTvWallboardRenderer.escapeJson(result.eventId)).append("\",")
+            append("\"data\":").append(rawData)
+            append("}")
+        }
     }
 
     private fun updateStatus(next: LanTvServerStatus) {

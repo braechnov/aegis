@@ -56,6 +56,8 @@ import java.util.Locale
 
 enum class AegisPrimaryView(val id: String, val navLabel: String, val shortTitle: String) {
     WORKSHOP_SPOT("workshop_spot", "meta ii genesis workshop & spot", "genesis workshop"),
+    ADMIN_BROWSER("admin_browser", "admin tables & unified api", "admin tables"),
+    TABLEAU_BI("tableau_bi", "tableau unified bi (web · android · ios)", "tableau bi"),
     DOC_STORE("doc_store", "doc store tree (137)", "doc store"),
     STANDARDS("standards", "standards library (72)", "standards"),
     ADR_REGISTRY("adr_registry", "adr registry (29)", "adr registry"),

@@ -57,6 +57,16 @@ import com.example.R
 import com.example.aegis.viewmodel.AegisPrimaryView
 import com.example.aegis.viewmodel.AegisUiState
 import com.example.aegis.viewmodel.AegisViewModel
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.example.navigation.AegisAdminAreaNavItem
 import com.example.navigation.AegisCollapsedSidebarRail
 import com.example.navigation.AegisDomainSubBar
 import com.example.navigation.AegisNavDestination
@@ -65,6 +75,7 @@ import com.example.navigation.AegisNavModule
 import com.example.navigation.AegisNavigationCatalog
 import com.example.navigation.AegisNavigationColors
 import com.example.navigation.AegisSharedNavigationSidebar
+import com.example.runtime.AdminAreaDefinition
 import com.example.studio.ui.EmbeddedCopilotPane
 import com.example.studio.ui.EmbeddedStudioPane
 import com.example.studio.ui.FullScreenTvStudioOverlay
@@ -72,7 +83,6 @@ import com.example.studio.ui.StudioView
 import com.example.studio.ui.TvBroadcastControlDialog
 import com.example.studio.viewmodel.StudioUiState
 import com.example.studio.viewmodel.StudioViewModel
-import com.example.ui.theme.JetBrainsMonoFontFamily
 import kotlinx.coroutines.launch
 
 /**
@@ -170,11 +180,25 @@ fun AegisWorkbenchApp(
             mutedText = palette.inkMuted,
             hairline = palette.hairline,
             itemShape = AegisCardShape,
-            monoFontFamily = JetBrainsMonoFontFamily,
+            monoFontFamily = RobotoMonoFontFamily,
         )
         val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
         val sidebarScrollState = rememberScrollState(initial = state.sidebarState.scrollOffsetPx)
         val scope = rememberCoroutineScope()
+        val adminAreaNavItems = remember(studioState.adminAreas) {
+            studioState.adminAreas.map { area ->
+                AegisAdminAreaNavItem(
+                    areaId = area.id,
+                    tableName = area.tableName,
+                    label = area.label,
+                    instanceCount = area.instances.size,
+                )
+            }
+        }
+        val onSelectAdminAreaFromNav: (String) -> Unit = { areaId ->
+            studioViewModel.selectAdminArea(areaId)
+            viewModel.selectPrimaryView(AegisPrimaryView.ADMIN_BROWSER)
+        }
 
         val dynamicSubtitleFor: (AegisNavModule) -> String = { mod ->
             if (mod.id == "copilot") {
@@ -212,8 +236,8 @@ fun AegisWorkbenchApp(
                         )
                     } else {
                         AegisSharedNavigationSidebar(
-                            title = "aegis",
-                            subtitle = "16 modules · 4 domains · 12 @aegis/*",
+                            title = "aegis cloud console",
+                            subtitle = "gcp m3 · aegis admin tables & vtables",
                             modules = AegisNavigationCatalog.primaryModules,
                             activeModuleId = activeModuleId,
                             sidebarState = state.sidebarState,
@@ -225,6 +249,9 @@ fun AegisWorkbenchApp(
                             showCollapseButton = true,
                             onToggleCollapse = { viewModel.toggleSidebarCollapsed() },
                             dynamicSubtitleFor = dynamicSubtitleFor,
+                            adminAreas = adminAreaNavItems,
+                            selectedAdminAreaId = studioState.selectedAdminAreaId,
+                            onSelectAdminArea = onSelectAdminAreaFromNav,
                             footerContent = { AegisSidebarTelemetryFooter(state) },
                             modifier = Modifier
                                 .width(284.dp)
@@ -259,8 +286,8 @@ fun AegisWorkbenchApp(
                             modifier = Modifier.width(300.dp),
                         ) {
                             AegisSharedNavigationSidebar(
-                                title = "aegis",
-                                subtitle = "16 modules · 4 domains · 12 @aegis/*",
+                                title = "aegis cloud console",
+                                subtitle = "gcp m3 · aegis admin tables & vtables",
                                 modules = AegisNavigationCatalog.primaryModules,
                                 activeModuleId = activeModuleId,
                                 sidebarState = state.sidebarState,
@@ -274,6 +301,12 @@ fun AegisWorkbenchApp(
                                 scrollState = sidebarScrollState,
                                 showCollapseButton = false,
                                 dynamicSubtitleFor = dynamicSubtitleFor,
+                                adminAreas = adminAreaNavItems,
+                                selectedAdminAreaId = studioState.selectedAdminAreaId,
+                                onSelectAdminArea = { areaId ->
+                                    onSelectAdminAreaFromNav(areaId)
+                                    scope.launch { drawerState.close() }
+                                },
                                 footerContent = { AegisSidebarTelemetryFooter(state) },
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -429,6 +462,78 @@ private fun AegisMainPane(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
+                val activeAdminArea: AdminAreaDefinition? = studioState.adminAreas.firstOrNull {
+                    it.id == studioState.selectedAdminAreaId
+                } ?: studioState.adminAreas.firstOrNull()
+                var showAdminAreaMenu by remember { mutableStateOf(false) }
+
+                if (activeAdminArea != null) {
+                    Box {
+                        Row(
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 48.dp)
+                                .background(palette.accentSubtle, AegisCardShape)
+                                .border(1.dp, palette.accent.copy(alpha = 0.45f), AegisCardShape)
+                                .clickable { showAdminAreaMenu = true }
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .testTag("appbar_admin_area_picker"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.TableChart,
+                                contentDescription = stringResource(R.string.cd_admin_area_picker),
+                                tint = palette.accent,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = activeAdminArea.tableName,
+                                style = AegisMonoSmallStyle,
+                                color = palette.accent,
+                                maxLines = 1,
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.ArrowDropDown,
+                                contentDescription = null,
+                                tint = palette.accent,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showAdminAreaMenu,
+                            onDismissRequest = { showAdminAreaMenu = false },
+                        ) {
+                            studioState.adminAreas.forEach { area ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text("${area.label} · ${area.tableName} (${area.instances.size})")
+                                    },
+                                    onClick = {
+                                        showAdminAreaMenu = false
+                                        studioViewModel.selectAdminArea(area.id)
+                                        if (area.id == "area_tableau") {
+                                            viewModel.selectPrimaryView(AegisPrimaryView.TABLEAU_BI)
+                                        } else {
+                                            viewModel.selectPrimaryView(AegisPrimaryView.ADMIN_BROWSER)
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+                IconButton(
+                    onClick = { viewModel.selectPrimaryView(AegisPrimaryView.TABLEAU_BI) },
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .testTag("aegis_tableau_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.BarChart,
+                        contentDescription = stringResource(R.string.cd_nav_tableau),
+                        tint = if (state.activeView == AegisPrimaryView.TABLEAU_BI) palette.accent else palette.inkSecondary,
+                    )
+                }
                 IconButton(
                     onClick = { studioViewModel.setTvBroadcastModalVisible(true) },
                     modifier = Modifier
@@ -487,6 +592,26 @@ private fun AegisMainPane(
         }
         HorizontalDivider(thickness = 1.dp, color = palette.hairline)
 
+        // Exposed Table Instances App Bar Strip (Aegis admin table instances surfaced directly in App Bar)
+        val exposedArea = studioState.adminAreas.firstOrNull { it.id == studioState.selectedAdminAreaId }
+            ?: studioState.adminAreas.firstOrNull()
+        if (exposedArea != null && exposedArea.instances.isNotEmpty()) {
+            AegisAdminInstancesAppBarStrip(
+                area = exposedArea,
+                selectedInstanceId = studioState.selectedTableInstanceId,
+                onSelectInstance = { instId ->
+                    studioViewModel.selectAdminTableInstance(exposedArea.id, instId)
+                    if (exposedArea.id == "area_tableau") {
+                        val platId = instId.removePrefix("tableau-")
+                        studioViewModel.selectTableauPlatform(com.example.runtime.TableauClientPlatform.parse(platId))
+                        viewModel.selectPrimaryView(AegisPrimaryView.TABLEAU_BI)
+                    } else {
+                        viewModel.selectPrimaryView(AegisPrimaryView.ADMIN_BROWSER)
+                    }
+                },
+            )
+        }
+
         // Shared 1-tap domain sibling switcher bar across all 4 domains
         AegisDomainSubBar(
             domain = activeModule.domain,
@@ -537,6 +662,8 @@ private fun AegisMainPane(
                             ) {
                                 when (state.activeView) {
                                     AegisPrimaryView.WORKSHOP_SPOT -> AegisWorkshopAndSpotView(state, viewModel)
+                                    AegisPrimaryView.ADMIN_BROWSER -> AegisAdminBrowserView(studioState, studioViewModel)
+                                    AegisPrimaryView.TABLEAU_BI -> AegisTableauUnifiedView(studioState, studioViewModel)
                                     AegisPrimaryView.DOC_STORE -> AegisDocStoreTreeView(state, viewModel)
                                     AegisPrimaryView.STANDARDS -> AegisStandardsLibraryView(state, viewModel)
                                     AegisPrimaryView.ADR_REGISTRY -> AegisAdrRegistryView(state, viewModel)
@@ -632,3 +759,70 @@ private fun AegisDomainBottomBar(
         }
     }
 }
+
+@Composable
+private fun AegisAdminInstancesAppBarStrip(
+    area: AdminAreaDefinition,
+    selectedInstanceId: String,
+    onSelectInstance: (String) -> Unit,
+) {
+    val palette = LocalAegisPalette.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(palette.surface)
+            .testTag("appbar_table_instances_strip"),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "${area.tableName} instances:",
+                style = AegisMonoSmallStyle,
+                color = palette.inkMuted,
+                modifier = Modifier.padding(end = 2.dp),
+            )
+            area.instances.forEach { inst ->
+                val selected = inst.recordId == selectedInstanceId
+                Row(
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .background(
+                            color = if (selected) palette.accentSubtle else palette.surfaceSubtle,
+                            shape = AegisCardShape,
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = if (selected) palette.accent else palette.hairline,
+                            shape = AegisCardShape,
+                        )
+                        .clickable { onSelectInstance(inst.recordId) }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .testTag("appbar_instance_${inst.recordId}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = inst.title,
+                        style = AegisMonoSmallStyle,
+                        color = if (selected) palette.accent else palette.inkPrimary,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = inst.stateBadge,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (selected) palette.accent else palette.inkMuted,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        HorizontalDivider(thickness = 1.dp, color = palette.hairline)
+    }
+}
+

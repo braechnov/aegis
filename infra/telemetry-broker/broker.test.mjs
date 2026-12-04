@@ -298,3 +298,73 @@ test("Broker executes standalone kernel.command and relays live kernel.command/r
   }
 });
 
+test("Broker supports unified.dispatch over HTTP and WebSocket EventBus frames", async () => {
+  const broker = createTelemetryBroker({ host: "127.0.0.1", port: 0, heartbeatIntervalMs: 0 });
+  const { port } = await broker.start();
+
+  try {
+    const httpRes = await fetch(`http://127.0.0.1:${port}/v1/unified/dispatch`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        module: "metacompiler",
+        selector: "update_grammar",
+        params: { receiver: "MetaCompiler_vt", id: "dsl-1" },
+      }),
+    });
+    assert.equal(httpRes.status, 200);
+    const body = await httpRes.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.module, "metacompiler");
+
+    const evtsRes = await fetch(`http://127.0.0.1:${port}/v1/unified/events`);
+    const evtsJson = await evtsRes.json();
+    assert.equal(evtsJson.ok, true);
+    assert.ok(evtsJson.events.length >= 1);
+  } finally {
+    await broker.stop();
+  }
+});
+
+test("Broker exposes unified cross-platform Tableau workbook over HTTP and WebSocket", async () => {
+  const broker = createTelemetryBroker({ host: "127.0.0.1", port: 0, heartbeatIntervalMs: 0 });
+  const { port } = await broker.start();
+
+  try {
+    const webRes = await fetch(`http://127.0.0.1:${port}/v1/tableau?platform=web`);
+    assert.equal(webRes.status, 200);
+    const webBody = await webRes.json();
+    assert.equal(webBody.ok, true);
+    assert.equal(webBody.workbook.targetPlatform, "web");
+    assert.equal(webBody.workbook.activeSheet.dataSource, "kernel_vtables");
+    assert.equal(webBody.workbook.workbookId, "aegis-unified-tableau");
+    assert.ok(Array.isArray(webBody.workbook.sheets) && webBody.workbook.sheets.length >= 2);
+
+    const iosRes = await fetch(`http://127.0.0.1:${port}/v1/tableau?platform=ios&dataSource=kernel_vtables`);
+    const iosBody = await iosRes.json();
+    assert.equal(iosBody.workbook.targetPlatform, "ios");
+    assert.equal(iosBody.workbook.surfaceDescriptor.parityHash, webBody.workbook.surfaceDescriptor.parityHash);
+
+    const client = await connectRawWs(port);
+    client.sendJson({ type: "hello", client: "tableau-web-spa" });
+    await client.nextMessage();
+    await client.nextMessage();
+
+    client.sendJson({
+      type: "tableau.query",
+      queryId: "viz-q-1",
+      platform: "android",
+      dataSource: "kernel_vtables",
+      markType: "trend_line",
+    });
+    const vizRes = await client.nextMessage();
+    assert.equal(vizRes.type, "tableau.result");
+    assert.equal(vizRes.queryId, "viz-q-1");
+    assert.equal(vizRes.workbook.targetPlatform, "android");
+    assert.equal(vizRes.workbook.activeSheet.markType, "trend_line");
+    client.close();
+  } finally {
+    await broker.stop();
+  }
+});
+

@@ -31,6 +31,7 @@ data class SovereignBridgeSnapshot(
 class AegisSovereignOsBridge(
     val aegisKernel: AegisGenesisKernel,
     val piumartaKernel: PiumartaKernel,
+    val eventBus: AegisEventBus = piumartaKernel.eventBus,
 ) {
     private val spotToVTable: LinkedHashMap<String, String> = linkedMapOf(
         "sys:Nil" to "Aegis_SysNil_vt",
@@ -184,6 +185,16 @@ class AegisSovereignOsBridge(
     fun dispatchBridgeSend(selector: String, arg1: String? = null): Pair<String, SovereignBridgeSnapshot> {
         val result = piumartaKernel.send("AegisBridge_vt", selector, arg1)
         lastReceipt = "send(AegisBridge_vt, #$selector, ${arg1 ?: "nil"}) => $result"
+        eventBus.recordDispatch(
+            module = "kernel.bridge",
+            receiver = "AegisBridge_vt",
+            selector = selector,
+            argsSummary = arg1.orEmpty(),
+            source = "AegisSovereignOsBridge",
+            ok = !result.startsWith("ERROR:") && !result.startsWith("DNU:"),
+            output = result,
+            epoch = piumartaKernel.snapshot().epoch,
+        )
         val snap = currentSnapshot()
         return result to snap
     }
@@ -235,7 +246,7 @@ class AegisSovereignOsBridge(
 
 /**
  * Shared process-scoped runtime hub so Aegis Architecture Suite and Thing Next Studio
- * operate on the exact same live AegisGenesisKernel, PiumartaKernel, and Sovereign OS bridge.
+ * operate on the exact same live AegisGenesisKernel, PiumartaKernel, AegisEventBus, and Sovereign OS bridge.
  */
 object AegisSovereignRuntimeHub {
     @Volatile
@@ -243,10 +254,14 @@ object AegisSovereignRuntimeHub {
 
     fun obtain(s3Adapter: StudioPersistenceAdapter? = null): AegisSovereignOsBridge {
         return sharedBridge ?: synchronized(this) {
-            sharedBridge ?: AegisSovereignOsBridge(
-                aegisKernel = AegisGenesisKernel(s3Adapter),
-                piumartaKernel = PiumartaKernel(),
-            ).also { sharedBridge = it }
+            sharedBridge ?: run {
+                val pKernel = PiumartaKernel(eventBus = AegisEventBus.global)
+                AegisSovereignOsBridge(
+                    aegisKernel = AegisGenesisKernel(s3Adapter),
+                    piumartaKernel = pKernel,
+                    eventBus = AegisEventBus.global,
+                )
+            }.also { sharedBridge = it }
         }
     }
 }

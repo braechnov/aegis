@@ -16,7 +16,29 @@ import com.example.aegis.boot.ItsmPluginTier
 import com.example.aegis.boot.SeedKeyPair
 import com.example.aegis.boot.SignedOrgLicence
 import com.example.aegis.boot.SignedPluginBundle
+import com.example.aegis.kernel.AegisDispatchEvent
+import com.example.aegis.kernel.AegisEventBus
+import com.example.aegis.kernel.AegisNativeTodoRef
 import com.example.aegis.kernel.AegisSovereignRuntimeHub
+import com.example.runtime.AdminAreaDefinition
+import com.example.runtime.AegisUnifiedApi
+import com.example.runtime.CustomDslCompilerDef
+import com.example.runtime.DynamicDslRoute
+import com.example.runtime.TableauAggregation
+import com.example.runtime.TableauClientPlatform
+import com.example.runtime.TableauMarkType
+import com.example.runtime.TableauQueryRequest
+import com.example.runtime.TableauWorkbookSpec
+import com.example.runtime.UnifiedDispatchResult
+import com.example.metacompiler.AegisCircularTowerCompiler
+import com.example.metacompiler.CircularTowerReport
+import com.example.metacompiler.NativeBinaryTarget
+import com.example.metacompiler.TrufflePolyglotLanguage
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import com.example.studio.data.LldCatalog
 import com.example.studio.kernel.KernelSnapshot
 import com.example.studio.kernel.PiumartaKernel
@@ -229,6 +251,26 @@ data class StudioUiState(
     val federationPeers: List<FederationNodeSummary> = emptyList(),
     val federationDeltaPreview: String? = null,
     val lastFederationReport: FederationMergeReport? = null,
+
+    // Unified Codebase API Gateway, Aegis Admin Tables, EventBus & Native TODO Audit
+    val adminAreas: List<AdminAreaDefinition> = emptyList(),
+    val selectedAdminAreaId: String = "area_kernel",
+    val selectedTableInstanceId: String = "vtable_vt",
+    val dslCompilers: List<CustomDslCompilerDef> = emptyList(),
+    val dynamicApiRoutes: List<DynamicDslRoute> = emptyList(),
+    val eventBusLog: List<AegisDispatchEvent> = emptyList(),
+    val nativeTodos: List<AegisNativeTodoRef> = AegisEventBus.documentedNativeTodos,
+    val lastUnifiedDispatchOutput: String = "Unified API ready on AegisEventBus",
+
+    // Unified Cross-Platform Tableau BI (Web · Android · iOS)
+    val tableauPlatform: TableauClientPlatform = TableauClientPlatform.ANDROID,
+    val tableauQuery: TableauQueryRequest = TableauQueryRequest(),
+    val tableauWorkbook: TableauWorkbookSpec? = null,
+
+    // Self-Circular Meta-Compiler -> Binary Tower & Truffle Polyglot IDE
+    val circularTarget: NativeBinaryTarget = NativeBinaryTarget.LINUX_AARCH64,
+    val circularTower: CircularTowerReport? = null,
+    val selectedTruffleLanguage: TrufflePolyglotLanguage = TrufflePolyglotLanguage.PYTHON,
 )
 
 class StudioViewModel(application: Application) : AndroidViewModel(application) {
@@ -248,7 +290,30 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     val hardwareAttestation = AegisHardwareAttestationManager()
     val federationEngine = AegisEpistemicFederationEngine("aegis-node-local", kernel)
     val copilot = GeminiCopilotService(kernel, sdlc, workspace, persistence)
+    val eventBus: AegisEventBus = sovereignBridge.eventBus
     private val publisherKeyPair: SeedKeyPair = AegisSeedCrypto.generateKeyPair()
+
+    val unifiedApi: AegisUnifiedApi by lazy {
+        AegisUnifiedApi(
+            eventBus = eventBus,
+            piumartaKernel = kernel,
+            genesisKernel = sovereignBridge.aegisKernel,
+            sovereignBridge = sovereignBridge,
+            bpmnEngine = bpmnEngine,
+            sdlcEngine = sdlc,
+            onWorkflowCreatedCallback = { wf, inst ->
+                _uiState.update { st ->
+                    val updatedInstances = if (inst != null) (listOf(inst) + st.bpmnInstances) else st.bpmnInstances
+                    st.copy(
+                        bpmnWorkflow = wf,
+                        bpmnInstances = updatedInstances,
+                        activeBpmnInstanceId = inst?.id ?: st.activeBpmnInstanceId,
+                    )
+                }
+            },
+            onKernelMutatedCallback = { syncUnifiedState() },
+        )
+    }
 
     private val tvSnapshotLock = Any()
 
@@ -262,6 +327,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 }
             },
             onKernelCommand = { cmd -> executeRemoteKernelCommand(cmd) },
+            unifiedApi = unifiedApi,
             onStatusChanged = { serverStatus ->
                 _uiState.update { it.copy(tvServerStatus = serverStatus) }
             },
@@ -385,6 +451,8 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             ),
         )
         uiState = _uiState.asStateFlow()
+        syncUnifiedState()
+        eventBus.subscribe { syncUnifiedState() }
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val (savedWf, savedInstances) = bpmnEngine.loadSavedWorkflowOrDefault()
             if (savedInstances.isNotEmpty() || savedWf.id != initialBpmnWorkflow.id || savedWf.nodes != initialBpmnWorkflow.nodes) {
@@ -438,12 +506,284 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     private fun nowShort(): String = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
 
     private fun refreshKernelAndSdlc() {
-        _uiState.update {
-            it.copy(
+        _uiState.update { st ->
+            st.copy(
                 kernelSnapshot = kernel.snapshot(),
                 sdlcSnapshot = sdlc.snapshot(),
+                adminAreas = unifiedApi.getAdminAreaCatalog(),
+                dslCompilers = unifiedApi.listDslCompilers(),
+                dynamicApiRoutes = unifiedApi.listDynamicRoutes(),
+                eventBusLog = eventBus.recentEvents(40),
+                tableauWorkbook = unifiedApi.tableauEngine.executeQuery(st.tableauQuery, st.tableauPlatform),
+                circularTower = unifiedApi.getCircularTowerReport(),
             )
         }
+    }
+
+    private fun syncUnifiedState() {
+        _uiState.update { st ->
+            st.copy(
+                kernelSnapshot = kernel.snapshot(),
+                sdlcSnapshot = sdlc.snapshot(),
+                adminAreas = unifiedApi.getAdminAreaCatalog(),
+                dslCompilers = unifiedApi.listDslCompilers(),
+                dynamicApiRoutes = unifiedApi.listDynamicRoutes(),
+                eventBusLog = eventBus.recentEvents(40),
+                tableauWorkbook = unifiedApi.tableauEngine.executeQuery(st.tableauQuery, st.tableauPlatform),
+                circularTower = unifiedApi.getCircularTowerReport(),
+            )
+        }
+    }
+
+    fun selectTableauPlatform(platform: TableauClientPlatform) {
+        _uiState.update { st ->
+            st.copy(
+                tableauPlatform = platform,
+                tableauWorkbook = unifiedApi.tableauEngine.executeQuery(st.tableauQuery, platform),
+            )
+        }
+        val q = _uiState.value.tableauQuery
+        unifiedApi.dispatch(
+            module = "tableau",
+            selector = "query_viz",
+            params = buildJsonObject {
+                put("platform", kotlinx.serialization.json.JsonPrimitive(platform.id))
+                put("dataSource", kotlinx.serialization.json.JsonPrimitive(q.dataSource))
+                put("markType", kotlinx.serialization.json.JsonPrimitive(q.markType.id))
+                put("aggregation", kotlinx.serialization.json.JsonPrimitive(q.aggregation.id))
+                put("searchFilter", kotlinx.serialization.json.JsonPrimitive(q.searchFilter))
+                put("crossFilterKey", kotlinx.serialization.json.JsonPrimitive(q.crossFilterKey ?: ""))
+            },
+            source = "tableau-android-compose",
+        )
+    }
+
+    fun updateTableauQuery(
+        dataSource: String? = null,
+        markType: TableauMarkType? = null,
+        aggregation: TableauAggregation? = null,
+        searchFilter: String? = null,
+        crossFilterKey: String? = null,
+        clearCrossFilter: Boolean = false,
+    ) {
+        val current = _uiState.value
+        val nextQuery = current.tableauQuery.copy(
+            dataSource = dataSource ?: current.tableauQuery.dataSource,
+            markType = markType ?: current.tableauQuery.markType,
+            aggregation = aggregation ?: current.tableauQuery.aggregation,
+            searchFilter = searchFilter ?: current.tableauQuery.searchFilter,
+            crossFilterKey = when {
+                clearCrossFilter -> null
+                crossFilterKey != null -> crossFilterKey.ifBlank { null }
+                else -> current.tableauQuery.crossFilterKey
+            },
+        )
+        _uiState.update { st ->
+            st.copy(
+                tableauQuery = nextQuery,
+                tableauWorkbook = unifiedApi.tableauEngine.executeQuery(nextQuery, st.tableauPlatform),
+            )
+        }
+        unifiedApi.dispatch(
+            module = "tableau",
+            selector = "query_viz",
+            params = buildJsonObject {
+                put("platform", kotlinx.serialization.json.JsonPrimitive(current.tableauPlatform.id))
+                put("dataSource", kotlinx.serialization.json.JsonPrimitive(nextQuery.dataSource))
+                put("markType", kotlinx.serialization.json.JsonPrimitive(nextQuery.markType.id))
+                put("aggregation", kotlinx.serialization.json.JsonPrimitive(nextQuery.aggregation.id))
+                put("searchFilter", kotlinx.serialization.json.JsonPrimitive(nextQuery.searchFilter))
+                put("crossFilterKey", kotlinx.serialization.json.JsonPrimitive(nextQuery.crossFilterKey ?: ""))
+            },
+            source = "tableau-android-compose",
+        )
+    }
+
+    fun toggleTableauCrossFilter(key: String) {
+        val currentKey = _uiState.value.tableauQuery.crossFilterKey
+        if (currentKey == key) {
+            updateTableauQuery(clearCrossFilter = true)
+        } else {
+            updateTableauQuery(crossFilterKey = key)
+        }
+    }
+
+    fun refreshTableauWorkbook() {
+        val st = _uiState.value
+        updateTableauQuery(
+            dataSource = st.tableauQuery.dataSource,
+            markType = st.tableauQuery.markType,
+            aggregation = st.tableauQuery.aggregation,
+            searchFilter = st.tableauQuery.searchFilter,
+        )
+    }
+
+    fun selectAdminArea(areaId: String) {
+        val area = unifiedApi.getAdminAreaCatalog().firstOrNull { it.id == areaId } ?: return
+        _uiState.update { st ->
+            st.copy(
+                selectedAdminAreaId = area.id,
+                selectedTableInstanceId = area.instances.firstOrNull()?.recordId ?: st.selectedTableInstanceId,
+            )
+        }
+    }
+
+    fun selectAdminTableInstance(areaId: String, instanceId: String) {
+        _uiState.update { st ->
+            st.copy(
+                selectedAdminAreaId = areaId,
+                selectedTableInstanceId = instanceId,
+            )
+        }
+    }
+
+    fun createUserVTable(
+        name: String,
+        parentName: String = "object_vt",
+        domain: String = "Custom",
+    ): UnifiedDispatchResult {
+        val cleanName = name.trim()
+        val payload = buildJsonObject {
+            put("name", kotlinx.serialization.json.JsonPrimitive(cleanName))
+            put("parent", kotlinx.serialization.json.JsonPrimitive(parentName.trim().ifBlank { "object_vt" }))
+            put("domain", kotlinx.serialization.json.JsonPrimitive(domain.trim().ifBlank { "Custom" }))
+        }.toString()
+        val result = unifiedDispatch("kernel", "create_vtable", payload, source = "aegis-admin-ui")
+        if (result.ok && cleanName.isNotBlank()) {
+            _uiState.update {
+                it.copy(
+                    selectedAdminAreaId = "area_kernel",
+                    selectedTableInstanceId = cleanName,
+                )
+            }
+        }
+        return result
+    }
+
+    fun renameUserVTable(
+        currentName: String,
+        newName: String,
+    ): UnifiedDispatchResult {
+        val cleanCurrent = currentName.trim()
+        val cleanNext = newName.trim()
+        val payload = buildJsonObject {
+            put("currentName", kotlinx.serialization.json.JsonPrimitive(cleanCurrent))
+            put("newName", kotlinx.serialization.json.JsonPrimitive(cleanNext))
+        }.toString()
+        val result = unifiedDispatch("kernel", "rename_vtable", payload, source = "aegis-admin-ui")
+        if (result.ok && cleanNext.isNotBlank()) {
+            _uiState.update {
+                it.copy(selectedTableInstanceId = cleanNext)
+            }
+        }
+        return result
+    }
+
+    fun configureAdminAreaTableAndVTable(
+        areaId: String,
+        tableName: String,
+        targetVTable: String,
+    ): UnifiedDispatchResult {
+        val payload = buildJsonObject {
+            put("areaId", kotlinx.serialization.json.JsonPrimitive(areaId.trim()))
+            put("tableName", kotlinx.serialization.json.JsonPrimitive(tableName.trim()))
+            put("targetVTable", kotlinx.serialization.json.JsonPrimitive(targetVTable.trim()))
+        }.toString()
+        return unifiedDispatch("persistence", "configure_table_vtable", payload, source = "aegis-admin-ui")
+    }
+
+    fun unifiedDispatch(
+        module: String,
+        selector: String,
+        paramsJson: String = "{}",
+        source: String = "gcp-admin-ui",
+    ): UnifiedDispatchResult {
+        val params = runCatching { Json { ignoreUnknownKeys = true }.parseToJsonElement(paramsJson).jsonObject }
+            .getOrElse { buildJsonObject { } }
+        val result = unifiedApi.dispatch(module = module, selector = selector, params = params, source = source)
+        syncUnifiedState()
+        _uiState.update {
+            it.copy(
+                lastUnifiedDispatchOutput = result.output,
+                toastMessage = result.output,
+            )
+        }
+        return result
+    }
+
+    fun runCircularTower(target: NativeBinaryTarget = _uiState.value.circularTarget): UnifiedDispatchResult {
+        _uiState.update { it.copy(circularTarget = target) }
+        val payload = buildJsonObject { put("target", JsonPrimitive(target.id)) }.toString()
+        return unifiedDispatch("metacompiler", "run_circular_tower", payload, source = "circular-tower-ui")
+    }
+
+    fun compileDslModuleToBinary(
+        source: String,
+        target: NativeBinaryTarget = _uiState.value.circularTarget,
+    ): UnifiedDispatchResult {
+        val payload = buildJsonObject {
+            put("target", JsonPrimitive(target.id))
+            put("source", JsonPrimitive(source))
+        }.toString()
+        return unifiedDispatch("compiler", "compile_dsl_to_binary", payload, source = "dsl-ide-ui")
+    }
+
+    fun compileApiDslToBinary(
+        apiSource: String,
+        target: NativeBinaryTarget = _uiState.value.circularTarget,
+    ): UnifiedDispatchResult {
+        val payload = buildJsonObject {
+            put("target", JsonPrimitive(target.id))
+            put("source", JsonPrimitive(apiSource))
+        }.toString()
+        return unifiedDispatch("compiler", "compile_api_dsl", payload, source = "dsl-ide-ui")
+    }
+
+    fun compileIdeDslToBinary(
+        ideSource: String,
+        target: NativeBinaryTarget = _uiState.value.circularTarget,
+    ): UnifiedDispatchResult {
+        val payload = buildJsonObject {
+            put("target", JsonPrimitive(target.id))
+            put("source", JsonPrimitive(ideSource))
+        }.toString()
+        return unifiedDispatch("compiler", "compile_ide_dsl", payload, source = "dsl-ide-ui")
+    }
+
+    fun selectTruffleLanguage(language: TrufflePolyglotLanguage) {
+        _uiState.update { it.copy(selectedTruffleLanguage = language) }
+    }
+
+    fun registerTruffleModule(
+        moduleName: String,
+        language: TrufflePolyglotLanguage,
+        source: String,
+        sampleArg: String = "P1",
+    ): UnifiedDispatchResult {
+        _uiState.update { it.copy(selectedTruffleLanguage = language) }
+        val payload = buildJsonObject {
+            put("moduleName", JsonPrimitive(moduleName.trim()))
+            put("language", JsonPrimitive(language.id))
+            put("source", JsonPrimitive(source))
+            put("sampleArg", JsonPrimitive(sampleArg.trim().ifBlank { "P1" }))
+        }.toString()
+        return unifiedDispatch("truffle", "register_module", payload, source = "truffle-polyglot-ide")
+    }
+
+    fun executeTruffleModule(moduleName: String, arg: String = "P1"): UnifiedDispatchResult {
+        val payload = buildJsonObject {
+            put("moduleName", JsonPrimitive(moduleName.trim()))
+            put("arg", JsonPrimitive(arg.trim().ifBlank { "P1" }))
+        }.toString()
+        return unifiedDispatch("truffle", "execute_module", payload, source = "truffle-polyglot-ide")
+    }
+
+    fun invokeDslRoute(path: String, arg: String = ""): UnifiedDispatchResult {
+        val payload = buildJsonObject {
+            put("path", JsonPrimitive(path.trim()))
+            if (arg.isNotBlank()) put("arg", JsonPrimitive(arg.trim()))
+        }.toString()
+        return unifiedDispatch("api", "invoke_route", payload, source = "dsl-ide-panel")
     }
 
     // --- Navigation & Shell ---

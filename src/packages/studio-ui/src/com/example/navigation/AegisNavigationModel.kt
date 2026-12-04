@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Description
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.rounded.Route
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.ViewKanban
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -204,6 +206,18 @@ object AegisNavigationCatalog {
             badge = "06",
             destination = AegisNavDestination.Studio("os-runtime", subTabIndex = 0),
         ),
+        AegisNavModule(
+            id = "admin_browser",
+            index = 17,
+            domain = AegisNavDomain.KERNEL,
+            title = "Admin Tables & Unified API",
+            shortTitle = "Admin Tables",
+            subtitle = "Aegis admin tables, VTables & EventBus",
+            icon = Icons.Rounded.TableChart,
+            testTag = "nav_view_admin_browser",
+            badge = "API",
+            destination = AegisNavDestination.Workbench("admin_browser"),
+        ),
 
         // Domain 2: Storage (4 modules)
         AegisNavModule(
@@ -255,7 +269,7 @@ object AegisNavigationCatalog {
             destination = AegisNavDestination.Workbench("ripple_audit"),
         ),
 
-        // Domain 3: Workflows (4 modules)
+        // Domain 3: Workflows (5 modules)
         AegisNavModule(
             id = "overview",
             index = 9,
@@ -267,6 +281,18 @@ object AegisNavigationCatalog {
             testTag = "nav_studio_overview",
             badge = "01",
             destination = AegisNavDestination.Studio("overview", subTabIndex = 0),
+        ),
+        AegisNavModule(
+            id = "tableau_bi",
+            index = 18,
+            domain = AegisNavDomain.WORKFLOWS,
+            title = "Tableau Unified BI",
+            shortTitle = "Tableau BI",
+            subtitle = "Single VizQL UI · Web · Android · iOS",
+            icon = Icons.Rounded.BarChart,
+            testTag = "nav_view_tableau_bi",
+            badge = "BI",
+            destination = AegisNavDestination.Workbench("tableau_bi"),
         ),
         AegisNavModule(
             id = "copilot",

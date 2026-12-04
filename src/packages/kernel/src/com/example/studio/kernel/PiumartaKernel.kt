@@ -1,5 +1,7 @@
 package com.example.studio.kernel
 
+import com.example.aegis.kernel.AegisEventBus
+
 /**
  * Freddie 4-State Epistemic Ternary Logic (ADR-002 / LLD-05).
  * Every kernel slot tracks both its payload value and epistemic certainty.
@@ -70,7 +72,7 @@ fun interface PiumartaMethod {
  * pure AssocCell method chain, and pure AssocCell ternary slot chain.
  */
 class PiumartaVTable(
-    val name: String,
+    var name: String,
     var _vt: PiumartaVTable?,
     var parent: PiumartaVTable?,
     val domain: String,
@@ -188,7 +190,9 @@ data class VTableHotSwapReceipt(
  * Contains the 5-point cyclic bootstrap knot + 42 domain vtables across ADR-001..039 & LLD-01..36.
  * Zero host Map/Set inside the object model: symbols and vtables are stored in pure linked cells.
  */
-class PiumartaKernel {
+class PiumartaKernel(
+    val eventBus: AegisEventBus = AegisEventBus.global,
+) {
 
     private class SymbolNode(val symbol: PiumartaSymbol, var next: SymbolNode?)
     private class VTableNode(val vt: PiumartaVTable, var next: VTableNode?)
@@ -428,15 +432,25 @@ class PiumartaKernel {
 
     @Synchronized
     fun send(receiverName: String, selectorName: String, arg1: String? = null): String {
+        val cleanSelector = selectorName.trim().removePrefix("#").ifBlank { selectorName.trim() }
         val receiver = findVTable(receiverName)
-            ?: return "ERROR: VTable '$receiverName' not found in kernel."
-        val sym = intern(selectorName)
+        if (receiver == null) {
+            val err = "ERROR: VTable '$receiverName' not found in kernel."
+            eventBus.recordDispatch("kernel", receiverName, cleanSelector, arg1.orEmpty(), "PiumartaKernel.send", false, err, epoch)
+            return err
+        }
+        val sym = intern(cleanSelector)
         val method = lookupMethod(receiver, sym)
-            ?: return "DNU: Selector '#${sym.name}' not understood by ${receiver.name}"
+        if (method == null) {
+            val dnu = "DNU: Selector '#${sym.name}' not understood by ${receiver.name}"
+            eventBus.recordDispatch("kernel", receiver.name, sym.name, arg1.orEmpty(), "PiumartaKernel.send", false, dnu, epoch)
+            return dnu
+        }
         receiver.sendCount++
         totalSends++
         val output = method.invoke(receiver, arg1)
         lastDispatchLog = "send(${receiver.name}, #${sym.name}, ${arg1 ?: "nil"}) => $output"
+        eventBus.recordDispatch("kernel", receiver.name, sym.name, arg1.orEmpty(), "PiumartaKernel.send", true, output, epoch)
         return output
     }
 
@@ -461,26 +475,99 @@ class PiumartaKernel {
         val mounted = spawnDomainVTable(name, parentVt, domain, adrRef, lldRef)
         epoch++
         lastDispatchLog = "mountExternalVTable($name : ${parentVt.name}) @epoch=$epoch"
+        eventBus.recordDispatch("kernel", name, "mountVTable", "parent=${parentVt.name},domain=$domain", "PiumartaKernel.mountExternalVTable", true, lastDispatchLog, epoch)
         return mounted
+    }
+
+    @Synchronized
+    fun createVTable(
+        name: String,
+        parentName: String = "object_vt",
+        domain: String = "Custom",
+        adrRef: String = "USER-DEFINED",
+        lldRef: String = "USER-CUSTOM",
+    ): String {
+        val cleanName = name.trim()
+        if (!cleanName.matches(Regex("^[A-Za-z][A-Za-z0-9_]{1,48}$"))) {
+            val err = "ERROR: Invalid VTable name '$name'. Use 2-49 letters, digits, or underscores starting with a letter."
+            eventBus.recordDispatch("kernel", cleanName.ifBlank { "vtable" }, "createVTable", parentName, "PiumartaKernel.createVTable", false, err, epoch)
+            return err
+        }
+        if (findVTable(cleanName) != null) {
+            val err = "ERROR: VTable '$cleanName' already exists in kernel."
+            eventBus.recordDispatch("kernel", cleanName, "createVTable", parentName, "PiumartaKernel.createVTable", false, err, epoch)
+            return err
+        }
+        val parentVt = findVTable(parentName.trim()) ?: object_vt
+        val created = spawnDomainVTable(cleanName, parentVt, domain.ifBlank { "Custom" }, adrRef, lldRef)
+        created.setSlot(intern("naming_origin"), "user_defined", TernaryState.RESOLVED)
+        epoch++
+        lastDispatchLog = "createVTable($cleanName : ${parentVt.name}) @epoch=$epoch"
+        val out = "CREATED ${created.name} : ${parentVt.name} (domain=${created.domain}, epoch=$epoch)"
+        eventBus.recordDispatch("kernel", created.name, "createVTable", "parent=${parentVt.name}", "PiumartaKernel.createVTable", true, out, epoch)
+        return out
+    }
+
+    @Synchronized
+    fun renameVTable(currentName: String, newName: String): String {
+        val vt = findVTable(currentName.trim())
+        if (vt == null) {
+            val err = "ERROR: VTable '$currentName' not found."
+            eventBus.recordDispatch("kernel", currentName, "renameVTable", newName, "PiumartaKernel.renameVTable", false, err, epoch)
+            return err
+        }
+        if (vt.isBootstrapKnot) {
+            val err = "ERROR: Core 5-point bootstrap knot VTable '${vt.name}' cannot be renamed."
+            eventBus.recordDispatch("kernel", vt.name, "renameVTable", newName, "PiumartaKernel.renameVTable", false, err, epoch)
+            return err
+        }
+        val cleanNew = newName.trim()
+        if (!cleanNew.matches(Regex("^[A-Za-z][A-Za-z0-9_]{1,48}$"))) {
+            val err = "ERROR: Invalid target VTable name '$newName'. Use 2-49 letters, digits, or underscores starting with a letter."
+            eventBus.recordDispatch("kernel", vt.name, "renameVTable", newName, "PiumartaKernel.renameVTable", false, err, epoch)
+            return err
+        }
+        val collision = findVTable(cleanNew)
+        if (collision != null && collision !== vt) {
+            val err = "ERROR: VTable '$cleanNew' already exists in kernel."
+            eventBus.recordDispatch("kernel", vt.name, "renameVTable", cleanNew, "PiumartaKernel.renameVTable", false, err, epoch)
+            return err
+        }
+        val oldName = vt.name
+        vt.name = cleanNew
+        vt.setSlot(intern("renamed_from"), oldName, TernaryState.RESOLVED)
+        epoch++
+        lastDispatchLog = "renameVTable($oldName -> $cleanNew) @epoch=$epoch"
+        val out = "RENAMED $oldName -> $cleanNew (epoch=$epoch)"
+        eventBus.recordDispatch("kernel", cleanNew, "renameVTable", "from=$oldName", "PiumartaKernel.renameVTable", true, out, epoch)
+        return out
     }
 
     @Synchronized
     fun bindExternalMethod(vtName: String, selectorName: String, method: PiumartaMethod): Boolean {
         val vt = findVTable(vtName) ?: return false
-        vt.bindMethod(intern(selectorName), method)
+        val cleanSel = selectorName.trim().removePrefix("#").ifBlank { selectorName.trim() }
+        vt.bindMethod(intern(cleanSel), method)
         epoch++
+        eventBus.recordDispatch("kernel", vtName, "bindMethod:$cleanSel", "", "PiumartaKernel.bindExternalMethod", true, "bound #$cleanSel on $vtName", epoch)
         return true
     }
 
     @Synchronized
     fun setTernarySlot(vtName: String, slotKey: String, value: String, state: TernaryState): String {
         val vt = findVTable(vtName)
-            ?: return "ERROR: VTable '$vtName' not found."
+        if (vt == null) {
+            val err = "ERROR: VTable '$vtName' not found."
+            eventBus.recordDispatch("kernel", vtName, "setSlot:$slotKey", "$value [${state.symbol}]", "PiumartaKernel.setTernarySlot", false, err, epoch)
+            return err
+        }
         val sym = intern(slotKey)
         vt.setSlot(sym, value, state)
         epoch++
         lastDispatchLog = "setTernarySlot(${vt.name}.${sym.name} = '$value' [${state.symbol}:${state.label}]) @epoch=$epoch"
-        return "UPDATED ${vt.name}.${sym.name} = '$value' [${state.symbol} ${state.label}] (epoch=$epoch)"
+        val out = "UPDATED ${vt.name}.${sym.name} = '$value' [${state.symbol} ${state.label}] (epoch=$epoch)"
+        eventBus.recordDispatch("kernel", vt.name, "setSlot:${sym.name}", "$value [${state.symbol}]", "PiumartaKernel.setTernarySlot", true, out, epoch)
+        return out
     }
 
     /**
